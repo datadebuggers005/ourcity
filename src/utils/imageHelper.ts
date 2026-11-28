@@ -71,11 +71,26 @@ export async function compressImageFile(
           return;
         }
         ctx.drawImage(img, 0, 0, targetW, targetH);
-        const compressed = canvas.toDataURL('image/jpeg', quality);
+        let compressed = canvas.toDataURL('image/jpeg', quality);
+        // Ensure the data URL fits comfortably within Firestore's 195KB boundedImageUrl limit
+        const steps = [
+          { q: 0.65, scale: 1 },
+          { q: 0.5, scale: 0.8 },
+          { q: 0.4, scale: 0.65 },
+        ];
+        for (const step of steps) {
+          if (compressed.length <= 180000) break;
+          const sw = Math.max(1, Math.round(targetW * step.scale));
+          const sh = Math.max(1, Math.round(targetH * step.scale));
+          canvas.width = sw;
+          canvas.height = sh;
+          ctx.drawImage(img, 0, 0, sw, sh);
+          compressed = canvas.toDataURL('image/jpeg', step.q);
+        }
         resolve({
           dataUrl: compressed,
-          width: targetW,
-          height: targetH,
+          width: canvas.width,
+          height: canvas.height,
           sizeLabel: formatByteEstimate(compressed),
         });
       } catch {

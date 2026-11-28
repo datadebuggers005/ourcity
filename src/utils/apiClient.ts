@@ -270,6 +270,36 @@ export function buildStaticFallbackAnalysis(params: {
     recommendedAction = 'Cut local feeder power and dispatch rapid fire + grid safety team.';
     estimatedResponseTime = '10–18 mins';
     confidence = 96;
+  } else if (hint.includes('women') || hint.includes('safety') || hint.includes('harass') || hint.includes('dark')) {
+    category = 'Women Safety';
+    hazardTitle = 'Women Safety & Dark-Zone Alert';
+    severity = 'Critical';
+    measurement = 'Low visibility · High-priority patrol zone';
+    department = 'Women Safety & Rapid Patrol Wing';
+    summary = `Safety or poorly lit public zone flagged near ${params.location}. Immediate lighting restore and patrol dispatch recommended.`;
+    recommendedAction = 'Alert nearest women safety patrol desk and dispatch emergency lighting crew.';
+    estimatedResponseTime = '8–15 mins';
+    confidence = 95;
+  } else if (hint.includes('traffic') || hint.includes('signal') || hint.includes('jam')) {
+    category = 'Traffic';
+    hazardTitle = 'Traffic Signal & Congestion Bottleneck';
+    severity = 'High';
+    measurement = 'Junction delay · Signal desync';
+    department = 'Traffic Control & Smart Signals';
+    summary = `Severe intersection congestion or signal outage detected near ${params.location}.`;
+    recommendedAction = 'Switch junction to manual traffic warden control and reset signal controller.';
+    estimatedResponseTime = '15–25 mins';
+    confidence = 92;
+  } else if (hint.includes('transport') || hint.includes('bus') || hint.includes('metro') || hint.includes('transit')) {
+    category = 'Transportation';
+    hazardTitle = 'Public Transit & Stop Infrastructure Issue';
+    severity = 'Medium';
+    measurement = 'Commuter shelter / bay obstruction';
+    department = 'Public Transport & Mobility Authority';
+    summary = `Public transit stop hazard or commuter access obstruction reported near ${params.location}.`;
+    recommendedAction = 'Clear commuter bay and dispatch transit maintenance unit.';
+    estimatedResponseTime = '1–3 hours';
+    confidence = 90;
   } else if (hint.includes('waste') || hint.includes('garbage') || hint.includes('trash')) {
     category = 'Waste';
     hazardTitle = 'Overflowing Municipal Waste Dump';

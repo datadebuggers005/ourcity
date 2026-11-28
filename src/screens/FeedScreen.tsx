@@ -32,6 +32,9 @@ const CATEGORIES = [
   { id: 'Potholes', label: 'Potholes', icon: 'construction', count: 9 },
   { id: 'Fires', label: 'Fires', icon: 'local_fire_department', count: 2 },
   { id: 'Lighting', label: 'Lighting', icon: 'lightbulb' },
+  { id: 'Women Safety', label: 'Women Safety', icon: 'shield' },
+  { id: 'Traffic', label: 'Traffic', icon: 'traffic' },
+  { id: 'Transportation', label: 'Transportation', icon: 'directions_bus' },
 ] as const;
 
 export function FeedScreen({

@@ -34,6 +34,9 @@ const ANON_CATEGORIES: Array<{ value: string; label: string; mapped: IssueCatego
   { value: 'fire', label: 'Fire Hazard & Safety', mapped: 'Fires' },
   { value: 'sanitation', label: 'Waste & Public Sanitation', mapped: 'Waste' },
   { value: 'streetlights', label: 'Broken Streetlights & Power', mapped: 'Lighting' },
+  { value: 'women_safety', label: 'Women Safety & SOS', mapped: 'Women Safety' },
+  { value: 'traffic', label: 'Traffic Signal & Congestion', mapped: 'Traffic' },
+  { value: 'transportation', label: 'Public Transportation & Stops', mapped: 'Transportation' },
 ];
 
 const EMERGENCY_HELPLINES = [

@@ -54,6 +54,10 @@ const SAMPLE_PHOTOS = [
 
 function mapCategoryToEnum(raw: string): IssueCategory {
   const lower = raw.toLowerCase();
+  if (lower.includes('women') || lower.includes('safety')) return 'Women Safety';
+  if (lower.includes('traffic') || lower.includes('signal')) return 'Traffic';
+  if (lower.includes('transport') || lower.includes('bus') || lower.includes('metro'))
+    return 'Transportation';
   if (lower.includes('water') || lower.includes('drain')) return 'Water';
   if (lower.includes('pothole') || lower.includes('road')) return 'Potholes';
   if (lower.includes('fire')) return 'Fires';
@@ -192,6 +196,79 @@ export function ReportAndAnalyzerScreen({
       });
 
       if (res.staticFallback) {
+        const clientGeminiKey = import.meta.env.VITE_GEMINI_API_KEY;
+        if (clientGeminiKey && uploadedPreview) {
+          try {
+            const { GoogleGenAI, Type } = await import('@google/genai');
+            const ai = new GoogleGenAI({ apiKey: clientGeminiKey });
+            const base64Data = uploadedPreview.includes(',')
+              ? uploadedPreview.split(',')[1]
+              : uploadedPreview;
+            const response = await ai.models.generateContent({
+              model: 'gemini-2.5-flash',
+              contents: [
+                {
+                  inlineData: {
+                    data: base64Data,
+                    mimeType: uploadedMime || 'image/jpeg',
+                  },
+                },
+                {
+                  text: `You are the Our City municipal civic hazard vision triage analyzer.
+User category hint: ${analyzerCategory || 'Auto-detect'}.
+Location: ${locationLandmark || 'Sector 4, City Center'}.
+Analyze the image and return JSON with:
+- category: one of "Water", "Potholes", "Fires", "Lighting", "Waste", "Electricity", "Women Safety", "Traffic", "Transportation"
+- hazardTitle: concise 3-6 word title
+- confidence: integer 70-99
+- severity: one of "Low", "Medium", "High", "Critical"
+- measurement: concise visual measurement or risk estimate
+- department: assigned municipal wing
+- summary: 1-2 sentence technical assessment
+- recommendedAction: immediate field crew action
+- estimatedResponseTime: e.g. "25-40 mins"`,
+                },
+              ],
+              config: {
+                responseMimeType: 'application/json',
+                responseSchema: {
+                  type: Type.OBJECT,
+                  properties: {
+                    category: { type: Type.STRING },
+                    hazardTitle: { type: Type.STRING },
+                    confidence: { type: Type.NUMBER },
+                    severity: { type: Type.STRING },
+                    measurement: { type: Type.STRING },
+                    department: { type: Type.STRING },
+                    summary: { type: Type.STRING },
+                    recommendedAction: { type: Type.STRING },
+                    estimatedResponseTime: { type: Type.STRING },
+                  },
+                  required: [
+                    'category',
+                    'hazardTitle',
+                    'confidence',
+                    'severity',
+                    'measurement',
+                    'department',
+                    'summary',
+                    'recommendedAction',
+                    'estimatedResponseTime',
+                  ],
+                },
+              },
+            });
+            if (response.text) {
+              const parsed = JSON.parse(response.text) as AIAnalysisResult;
+              setAnalysisResult(parsed);
+              onShowToast(`Gemini AI verified ${parsed.category} (${parsed.confidence}%)`);
+              return;
+            }
+          } catch {
+            // Fall through to local preview analysis if client Gemini call fails
+          }
+        }
+
         const fallback = buildStaticFallbackAnalysis({
           categoryHint: analyzerCategory,
           imageName: uploadedName,
@@ -228,6 +305,9 @@ export function ReportAndAnalyzerScreen({
       Lighting: 'lighting',
       Waste: 'waste',
       Electricity: 'fires',
+      'Women Safety': 'women_safety',
+      Traffic: 'traffic',
+      Transportation: 'transportation',
     };
     setComplaintCategory(selectMap[mapped] || 'water');
     setSeverity(analysisResult.severity);
@@ -411,6 +491,9 @@ export function ReportAndAnalyzerScreen({
                     <option value="pothole">Road Surface &amp; Potholes</option>
                     <option value="waste">Hazardous Solid Waste</option>
                     <option value="electrical">Power Lines &amp; Grid Sparks</option>
+                    <option value="women_safety">Women Safety &amp; Dark Zones</option>
+                    <option value="traffic">Traffic Signal &amp; Congestion</option>
+                    <option value="transportation">Public Transportation &amp; Stops</option>
                   </select>
                   <Icon
                     name="unfold_more"
@@ -770,6 +853,9 @@ export function ReportAndAnalyzerScreen({
                   <option value="fires">Fires &amp; Hazards</option>
                   <option value="lighting">Street Lighting</option>
                   <option value="waste">Waste &amp; Sanitation</option>
+                  <option value="women_safety">Women Safety &amp; SOS</option>
+                  <option value="traffic">Traffic &amp; Signals</option>
+                  <option value="transportation">Public Transportation</option>
                 </select>
                 <Icon
                   name="expand_more"

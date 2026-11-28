@@ -82,6 +82,30 @@ const OVERVIEW_CATEGORIES: Array<{
     keywords: 'electricity power outage transformer spark',
     category: 'Electricity',
   },
+  {
+    title: 'Women Safety',
+    desc: 'Dark zones, SOS, patrol need',
+    icon: 'shield',
+    bgClass: 'bg-[#ffdad6]/80 text-[#93000a]',
+    keywords: 'women safety sos harassment patrol dark',
+    category: 'Women Safety',
+  },
+  {
+    title: 'Traffic',
+    desc: 'Signal fault, gridlock, jam',
+    icon: 'traffic',
+    bgClass: 'bg-[#ffdbcb]/75 text-[#793100]',
+    keywords: 'traffic signal congestion jam crossing',
+    category: 'Traffic',
+  },
+  {
+    title: 'Transportation',
+    desc: 'Bus stop, metro, transit',
+    icon: 'directions_bus',
+    bgClass: 'bg-[#dae2ff]/70 text-[#002768]',
+    keywords: 'transportation bus metro transit shelter',
+    category: 'Transportation',
+  },
 ];
 
 const LEADERBOARD_ROWS = [

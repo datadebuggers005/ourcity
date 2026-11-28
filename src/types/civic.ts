@@ -27,7 +27,10 @@ export type IssueCategory =
   | 'Waste'
   | 'Drainage'
   | 'Road'
-  | 'Electricity';
+  | 'Electricity'
+  | 'Women Safety'
+  | 'Traffic'
+  | 'Transportation';
 
 export type TicketStatus =
   | 'Submitted'
@@ -72,7 +75,15 @@ export interface FeedPost {
   timeAgo: string;
   statusLabel: string;
   statusTone: 'primary' | 'secondary' | 'tertiary' | 'neutral';
-  category: 'Water' | 'Potholes' | 'Fires' | 'Lighting' | 'Waste';
+  category:
+    | 'Water'
+    | 'Potholes'
+    | 'Fires'
+    | 'Lighting'
+    | 'Waste'
+    | 'Women Safety'
+    | 'Traffic'
+    | 'Transportation';
   description: string;
   imageUrl: string;
   imageAlt: string;

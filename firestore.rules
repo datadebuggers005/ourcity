@@ -48,7 +48,10 @@ service cloud.firestore {
         'Waste',
         'Drainage',
         'Road',
-        'Electricity'
+        'Electricity',
+        'Women Safety',
+        'Traffic',
+        'Transportation'
       ];
     }
 
@@ -58,7 +61,10 @@ service cloud.firestore {
         'Potholes',
         'Fires',
         'Lighting',
-        'Waste'
+        'Waste',
+        'Women Safety',
+        'Traffic',
+        'Transportation'
       ];
     }
 
