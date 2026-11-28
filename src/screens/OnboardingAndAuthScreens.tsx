@@ -3,6 +3,7 @@ import type { CityName, NavScreen, UserProfile, UserRole } from '../types/civic'
 import { STITCH_ASSETS } from '../data/civicData';
 import { CivicImage } from '../components/CivicImage';
 import { Icon } from '../components/Icon';
+import { auth } from '../firebase';
 import { safeJsonFetch, staticLoginUser, staticRegisterUser } from '../utils/apiClient';
 
 interface OnboardingScreenProps {
@@ -210,10 +211,16 @@ interface AuthUserPayload {
 interface LoginScreenProps {
   onNavigate: (screen: NavScreen) => void;
   onAuthSuccess: (user: AuthUserPayload, token: string) => void;
+  onGoogleSignIn: () => Promise<void>;
   onShowToast: (msg: string) => void;
 }
 
-export function LoginScreen({ onNavigate, onAuthSuccess, onShowToast }: LoginScreenProps) {
+export function LoginScreen({
+  onNavigate,
+  onAuthSuccess,
+  onGoogleSignIn,
+  onShowToast,
+}: LoginScreenProps) {
   const [fullName, setFullName] = useState('Rahul Sharma');
   const [email, setEmail] = useState('rahul@ourcity.org');
   const [password, setPassword] = useState('SuperSecret2025#');
@@ -472,6 +479,19 @@ export function LoginScreen({ onNavigate, onAuthSuccess, onShowToast }: LoginScr
           <Icon name="arrow_forward" className="text-[20px]" />
         </button>
 
+        <button
+          type="button"
+          onClick={() => {
+            void onGoogleSignIn().then(() => {
+              if (auth.currentUser) onNavigate('feed');
+            });
+          }}
+          className="w-full h-11 bg-[#ffffff] hover:bg-[#f3f3f6] border border-[#e2e2e5] rounded-full flex items-center justify-center gap-2 text-[#1a1c1e] text-[13px] font-semibold cursor-pointer"
+        >
+          <Icon name="cloud_sync" className="text-[18px] text-[#003b95]" />
+          <span>Continue with Google (Firebase Sync)</span>
+        </button>
+
         <div className="flex items-center justify-between text-[12px] pt-1">
           <button
             type="button"
@@ -511,6 +531,7 @@ export function LoginScreen({ onNavigate, onAuthSuccess, onShowToast }: LoginScr
 interface RegisterScreenProps {
   onNavigate: (screen: NavScreen) => void;
   onAuthSuccess: (user: AuthUserPayload, token: string) => void;
+  onGoogleSignIn: () => Promise<void>;
   onShowToast: (msg: string) => void;
 }
 
@@ -556,6 +577,7 @@ const WARD_CHOICES: Array<{ value: string; label: string; city: CityName; ward: 
 export function RegisterScreen({
   onNavigate,
   onAuthSuccess,
+  onGoogleSignIn,
   onShowToast,
 }: RegisterScreenProps) {
   const [role, setRole] = useState<UserRole>('citizen');
@@ -975,6 +997,19 @@ export function RegisterScreen({
           >
             <span>{submitting ? 'Creating Account...' : 'Create Account & Continue'}</span>
             <Icon name="arrow_forward" className="text-[18px]" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              void onGoogleSignIn().then(() => {
+                if (auth.currentUser) onNavigate('feed');
+              });
+            }}
+            className="w-full h-11 bg-[#ffffff] hover:bg-[#f3f3f6] border border-[#e2e2e5] rounded-xl flex items-center justify-center gap-2 text-[#1a1c1e] text-[13px] font-semibold cursor-pointer"
+          >
+            <Icon name="cloud_sync" className="text-[18px] text-[#003b95]" />
+            <span>Continue with Google (Firebase Sync)</span>
           </button>
         </div>
 

@@ -1,0 +1,312 @@
+{
+  "entities": {
+    "CitizenPublicProfile": {
+      "title": "Citizen Public Profile",
+      "description": "Public non-PII civic profile for Our City, Our Responsibility residents and officers.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "city": {
+          "type": "string",
+          "enum": ["Mumbai", "Pune", "New Delhi", "Bengaluru"]
+        },
+        "ward": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "citizenId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "points": {
+          "type": "number"
+        },
+        "complaintsCount": {
+          "type": "number"
+        },
+        "badgesCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "city",
+        "ward",
+        "citizenId",
+        "points",
+        "complaintsCount",
+        "badgesCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CitizenPrivateInfo": {
+      "title": "Citizen Private PII Info",
+      "description": "Owner-isolated PII record containing email and optional phone number.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "mobilePhone": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "CivicTicket": {
+      "title": "Civic Ticket",
+      "description": "Municipal hazard report or anonymous grievance tracked in Our City.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ticketCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 24
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Water", "Potholes", "Fires", "Lighting", "Waste", "Drainage", "Road", "Electricity"]
+        },
+        "city": {
+          "type": "string",
+          "enum": ["Mumbai", "Pune", "New Delhi", "Bengaluru"]
+        },
+        "ward": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "distance": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "department": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "dateLabel": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "aiConfidence": {
+          "type": "number"
+        },
+        "citizenId": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "assignee": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Submitted", "In Progress", "Dispatched", "Under Review", "Resolved"]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High", "Critical"]
+        },
+        "progressPercent": {
+          "type": "number"
+        },
+        "anonymous": {
+          "type": "boolean"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "private"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "ticketCode",
+        "title",
+        "subtitle",
+        "category",
+        "city",
+        "ward",
+        "department",
+        "aiConfidence",
+        "citizenId",
+        "status",
+        "severity",
+        "progressPercent",
+        "anonymous",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CivicResponsibilityPledge": {
+      "title": "Civic Responsibility Pledge",
+      "description": "Our City, Our Responsibility community pledge committed by a citizen.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "citizenId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "city": {
+          "type": "string",
+          "enum": ["Mumbai", "Pune", "New Delhi", "Bengaluru"]
+        },
+        "ward": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "pledgeTitle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "commitment": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 240
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "authorName",
+        "citizenId",
+        "city",
+        "ward",
+        "pledgeTitle",
+        "commitment",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRosterEntry": {
+      "title": "Admin Roster Entry",
+      "description": "Server/admin-managed civic authority grant document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/CitizenPublicProfile" },
+      "description": "Public civic profile without PII."
+    },
+    "/users/{userId}/private/info": {
+      "schema": { "$ref": "#/entities/CitizenPrivateInfo" },
+      "description": "Owner-restricted private email and mobile contact information."
+    },
+    "/tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/CivicTicket" },
+      "description": "Municipal issue reports and anonymous grievances."
+    },
+    "/pledges/{pledgeId}": {
+      "schema": { "$ref": "#/entities/CivicResponsibilityPledge" },
+      "description": "Our City, Our Responsibility resident civic pledges."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRosterEntry" },
+      "description": "Municipal administrator roster."
+    }
+  }
+}

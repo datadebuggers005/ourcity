@@ -19,6 +19,14 @@ export async function safeJsonFetch<T>(
   path: string,
   init?: RequestInit
 ): Promise<{ ok: boolean; status: number; data?: T; error?: string; staticFallback?: boolean }> {
+  if (
+    !API_BASE &&
+    typeof window !== 'undefined' &&
+    window.location.hostname.endsWith('github.io')
+  ) {
+    return { ok: false, status: 0, staticFallback: true };
+  }
+
   try {
     const res = await fetch(apiUrl(path), init);
     const contentType = res.headers.get('content-type') || '';

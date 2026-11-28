@@ -3,11 +3,19 @@ import type { NavScreen, UserProfile } from '../types/civic';
 import { STITCH_ASSETS } from '../data/civicData';
 import { CivicImage } from '../components/CivicImage';
 import { Icon } from '../components/Icon';
+import { ResponsibilityCharterSection } from '../components/ResponsibilityCharterSection';
 import { getLocalUsers, safeJsonFetch } from '../utils/apiClient';
+import type { CivicPledge } from '../utils/firebaseCivic';
 
 interface LandingScreenProps {
   user: UserProfile;
   ticketsCount: number;
+  firebaseReady: boolean;
+  firebaseUserUid: string | null;
+  pledges: CivicPledge[];
+  onGoogleSignIn: () => Promise<void>;
+  onAddPledge: (pledgeTitle: string, commitment: string) => Promise<void>;
+  onDeletePledge: (pledgeId: string) => Promise<void>;
   onNavigate: (screen: NavScreen) => void;
   onEnableMobilePreview: () => void;
 }
@@ -34,6 +42,12 @@ interface DiagnosticsPayload {
 export function LandingScreen({
   user,
   ticketsCount,
+  firebaseReady,
+  firebaseUserUid,
+  pledges,
+  onGoogleSignIn,
+  onAddPledge,
+  onDeletePledge,
   onNavigate,
   onEnableMobilePreview,
 }: LandingScreenProps) {
@@ -445,17 +459,19 @@ export function LandingScreen({
           <div className="space-y-3">
             <div className="grid grid-cols-2 @2xl:grid-cols-4 gap-2.5">
               <div className="bg-[#f3f3f6] rounded-xl p-3">
-                <span className="text-[11px] text-[#747783] block">Hosting Mode</span>
-                <span className="text-[14px] font-bold text-[#003b95]">Static Web Ready</span>
+                <span className="text-[11px] text-[#747783] block">Firebase Cloud</span>
+                <span className="text-[14px] font-bold text-[#004c25]">
+                  {firebaseReady ? 'Connected' : 'Initializing'}
+                </span>
               </div>
               <div className="bg-[#f3f3f6] rounded-xl p-3">
                 <span className="text-[11px] text-[#747783] block">Photo Analyzer</span>
-                <span className="text-[14px] font-bold text-[#004c25]">Client Preview</span>
+                <span className="text-[14px] font-bold text-[#003b95]">Client Preview</span>
               </div>
               <div className="bg-[#f3f3f6] rounded-xl p-3">
-                <span className="text-[11px] text-[#747783] block">Local Accounts</span>
-                <span className="text-[16px] font-bold text-[#003b95] tabular-nums">
-                  {getLocalUsers().length}
+                <span className="text-[11px] text-[#747783] block">Auth Session</span>
+                <span className="text-[14px] font-bold text-[#003b95]">
+                  {firebaseUserUid ? 'Google Synced' : `${getLocalUsers().length} Local`}
                 </span>
               </div>
               <div className="bg-[#f3f3f6] rounded-xl p-3">
@@ -466,13 +482,25 @@ export function LandingScreen({
               </div>
             </div>
             <p className="text-[12px] text-[#434652]">
-              Running in standalone static mode (accounts &amp; reports save in your browser; demo login:{' '}
+              Firestore &amp; Google Sign-In ready for GitHub Pages (local fallback demo login:{' '}
               <span className="font-semibold text-[#1a1c1e]">rahul@ourcity.org</span> /{' '}
               <span className="font-semibold text-[#1a1c1e]">SuperSecret2025#</span>).
             </p>
           </div>
         )}
       </section>
+
+      {/* Our City, Our Responsibility Charter & Live Firestore Pledges */}
+      <ResponsibilityCharterSection
+        city={user.city}
+        ward={user.ward}
+        firebaseReady={firebaseReady}
+        firebaseUserUid={firebaseUserUid}
+        pledges={pledges}
+        onGoogleSignIn={onGoogleSignIn}
+        onAddPledge={onAddPledge}
+        onDeletePledge={onDeletePledge}
+      />
     </div>
   );
 }

@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { onAuthStateChanged } from 'firebase/auth';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   CityName,
@@ -37,6 +38,19 @@ import {
   saveLocalTicket,
   updateLocalTicketStatus,
 } from './utils/apiClient';
+import { auth } from './firebase';
+import {
+  createFirestorePledge,
+  createFirestoreTicket,
+  deleteFirestorePledge,
+  signInWithGoogleCivic,
+  subscribeFirestorePledges,
+  subscribeFirestoreTickets,
+  syncFirebaseUserProfile,
+  updateFirestoreTicketStatus,
+  updateFirestoreUserProfile,
+  type CivicPledge,
+} from './utils/firebaseCivic';
 import { LandingScreen } from './screens/LandingScreen';
 import { FeedScreen } from './screens/FeedScreen';
 import { LiveMapScreen } from './screens/LiveMapScreen';
@@ -68,6 +82,65 @@ export default function App() {
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const [firebaseReady, setFirebaseReady] = useState(false);
+  const [firebaseUserUid, setFirebaseUserUid] = useState<string | null>(null);
+  const [pledges, setPledges] = useState<CivicPledge[]>([]);
+
+  useEffect(() => {
+    let unsubTickets: (() => void) | undefined;
+    let unsubPledges: (() => void) | undefined;
+
+    const unsubAuth = onAuthStateChanged(auth, async (fbUser) => {
+      setFirebaseReady(true);
+      unsubTickets?.();
+      unsubPledges?.();
+
+      if (!fbUser) {
+        setFirebaseUserUid(null);
+        setPledges([]);
+        return;
+      }
+
+      setFirebaseUserUid(fbUser.uid);
+      try {
+        const synced = await syncFirebaseUserProfile(fbUser, user.city, user.ward);
+        setUser((prev) => ({
+          ...prev,
+          name: synced.name,
+          city: synced.city,
+          ward: synced.ward,
+          citizenId: synced.citizenId,
+          role: synced.role,
+          points: synced.points,
+          complaintsCount: synced.complaintsCount,
+          badgesCount: synced.badgesCount,
+        }));
+      } catch {
+        // ErrorBoundary / logger captures structured error if rules fail
+      }
+
+      unsubTickets = subscribeFirestoreTickets(fbUser.uid, (cloudTickets) => {
+        if (cloudTickets.length === 0) return;
+        setTickets((prev) => {
+          const byId = new Map<string, CivicTicket>();
+          for (const item of [...cloudTickets, ...prev]) {
+            byId.set(item.id, item);
+          }
+          return Array.from(byId.values());
+        });
+      });
+
+      unsubPledges = subscribeFirestorePledges((items) => {
+        setPledges(items);
+      });
+    });
+
+    return () => {
+      unsubAuth();
+      unsubTickets?.();
+      unsubPledges?.();
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -111,9 +184,12 @@ export default function App() {
   const handleCityChange = useCallback(
     (city: CityName) => {
       setUser((prev) => ({ ...prev, city }));
+      if (firebaseUserUid) {
+        void updateFirestoreUserProfile(firebaseUserUid, { city });
+      }
       showToast(`Switched civic jurisdiction to ${city}`);
     },
-    [showToast]
+    [firebaseUserUid, showToast]
   );
 
   const handleRoleToggle = useCallback(() => {
@@ -326,6 +402,13 @@ export default function App() {
       ]);
 
       saveLocalTicket(newTicket);
+      if (firebaseUserUid) {
+        void createFirestoreTicket(firebaseUserUid, user.city, newTicket);
+        void updateFirestoreUserProfile(firebaseUserUid, {
+          points: user.points + 25,
+          complaintsCount: user.complaintsCount + 1,
+        });
+      }
       safeJsonFetch('/api/tickets', {
         method: 'POST',
         headers: {
@@ -338,7 +421,7 @@ export default function App() {
       showToast(`Complaint ${ticketCode} routed to ${dept} (+25 Civic Points)`);
       handleNavigate('status');
     },
-    [tickets.length, user, authToken, showToast, handleNavigate]
+    [tickets.length, user, authToken, firebaseUserUid, showToast, handleNavigate]
   );
 
   const handleSubmitAnonymous = useCallback(
@@ -367,6 +450,9 @@ export default function App() {
 
       setTickets((prev) => [newTicket, ...prev]);
       saveLocalTicket(newTicket);
+      if (firebaseUserUid) {
+        void createFirestoreTicket(firebaseUserUid, user.city, newTicket);
+      }
       safeJsonFetch('/api/tickets', {
         method: 'POST',
         headers: {
@@ -377,7 +463,7 @@ export default function App() {
       });
       return ticketCode;
     },
-    [user.ward, authToken]
+    [user.ward, user.city, authToken, firebaseUserUid]
   );
 
   const handleUpdateTicketStatus = useCallback(
@@ -399,6 +485,11 @@ export default function App() {
         )
       );
       updateLocalTicketStatus(ticketId, newStatus);
+      if (firebaseUserUid) {
+        void updateFirestoreTicketStatus(ticketId, newStatus).catch(() => {
+          // Local update preserved if ticket is a seeded demo item not in Firestore
+        });
+      }
       safeJsonFetch(`/api/tickets/${encodeURIComponent(ticketId)}/status`, {
         method: 'PATCH',
         headers: {
@@ -409,7 +500,7 @@ export default function App() {
       });
       showToast(`Ticket status updated to ${newStatus}`);
     },
-    [authToken, showToast]
+    [authToken, firebaseUserUid, showToast]
   );
 
   const handleAddJurisdiction = useCallback((jur: Omit<Jurisdiction, 'id'>) => {
@@ -430,9 +521,19 @@ export default function App() {
     setHasLoadedEarlier(true);
   }, [hasLoadedEarlier]);
 
-  const handleUpdateProfile = useCallback((updates: Partial<UserProfile>) => {
-    setUser((prev) => ({ ...prev, ...updates }));
-  }, []);
+  const handleUpdateProfile = useCallback(
+    (updates: Partial<UserProfile>) => {
+      setUser((prev) => ({ ...prev, ...updates }));
+      if (firebaseUserUid) {
+        void updateFirestoreUserProfile(firebaseUserUid, {
+          ...(updates.name !== undefined ? { displayName: updates.name } : {}),
+          ...(updates.city !== undefined ? { city: updates.city } : {}),
+          ...(updates.ward !== undefined ? { ward: updates.ward } : {}),
+        });
+      }
+    },
+    [firebaseUserUid]
+  );
 
   const handleAuthSuccess = useCallback(
     (
@@ -458,6 +559,55 @@ export default function App() {
     []
   );
 
+  const handleGoogleSignIn = useCallback(async () => {
+    try {
+      const { profile } = await signInWithGoogleCivic(user.city, user.ward);
+      setUser((prev) => ({
+        ...prev,
+        name: profile.name,
+        city: profile.city,
+        ward: profile.ward,
+        citizenId: profile.citizenId,
+        role: profile.role,
+        points: profile.points,
+        complaintsCount: profile.complaintsCount,
+        badgesCount: profile.badgesCount,
+      }));
+      showToast(`Signed in via Firebase as ${profile.name} (${profile.citizenId})`);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Google Sign-In cancelled or failed.';
+      showToast(msg);
+    }
+  }, [user.city, user.ward, showToast]);
+
+  const handleAddPledge = useCallback(
+    async (pledgeTitle: string, commitment: string) => {
+      if (!firebaseUserUid) {
+        showToast('Please sign in with Google first to save your civic pledge.');
+        return;
+      }
+      await createFirestorePledge({
+        uid: firebaseUserUid,
+        authorName: user.name,
+        citizenId: user.citizenId,
+        city: user.city,
+        ward: user.ward,
+        pledgeTitle,
+        commitment,
+      });
+      showToast('Civic pledge saved to Our City, Our Responsibility!');
+    },
+    [firebaseUserUid, user.name, user.citizenId, user.city, user.ward, showToast]
+  );
+
+  const handleDeletePledge = useCallback(
+    async (pledgeId: string) => {
+      await deleteFirestorePledge(pledgeId);
+      showToast('Civic pledge removed.');
+    },
+    [showToast]
+  );
+
   const unreadNotifications = notifications.filter((n) => n.unread).length;
 
   return (
@@ -475,6 +625,12 @@ export default function App() {
         <LandingScreen
           user={user}
           ticketsCount={tickets.length}
+          firebaseReady={firebaseReady}
+          firebaseUserUid={firebaseUserUid}
+          pledges={pledges}
+          onGoogleSignIn={handleGoogleSignIn}
+          onAddPledge={handleAddPledge}
+          onDeletePledge={handleDeletePledge}
           onNavigate={handleNavigate}
           onEnableMobilePreview={() => setMobilePreview(true)}
         />
@@ -483,8 +639,15 @@ export default function App() {
       {activeScreen === 'feed' && (
         <FeedScreen
           city={user.city}
+          ward={user.ward}
           posts={posts}
           priorityLog={priorityLog}
+          firebaseReady={firebaseReady}
+          firebaseUserUid={firebaseUserUid}
+          pledges={pledges}
+          onGoogleSignIn={handleGoogleSignIn}
+          onAddPledge={handleAddPledge}
+          onDeletePledge={handleDeletePledge}
           onUpvotePost={handleUpvotePost}
           onAddComment={handleAddComment}
           onUpvotePriority={handleUpvotePriority}
@@ -577,6 +740,7 @@ export default function App() {
         <LoginScreen
           onNavigate={handleNavigate}
           onAuthSuccess={handleAuthSuccess}
+          onGoogleSignIn={handleGoogleSignIn}
           onShowToast={showToast}
         />
       )}
@@ -585,6 +749,7 @@ export default function App() {
         <RegisterScreen
           onNavigate={handleNavigate}
           onAuthSuccess={handleAuthSuccess}
+          onGoogleSignIn={handleGoogleSignIn}
           onShowToast={showToast}
         />
       )}

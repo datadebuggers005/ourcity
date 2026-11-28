@@ -1,0 +1,352 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'data.debuggers005@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+        (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidCity(city) {
+      return city is string && city in ['Mumbai', 'Pune', 'New Delhi', 'Bengaluru'];
+    }
+
+    function isValidTicketCategory(category) {
+      return category is string && category in [
+        'Water',
+        'Potholes',
+        'Fires',
+        'Lighting',
+        'Waste',
+        'Drainage',
+        'Road',
+        'Electricity'
+      ];
+    }
+
+    function isValidTicketStatus(status) {
+      return status is string && status in [
+        'Submitted',
+        'In Progress',
+        'Dispatched',
+        'Under Review',
+        'Resolved'
+      ];
+    }
+
+    function isValidSeverity(severity) {
+      return severity is string && severity in ['Low', 'Medium', 'High', 'Critical'];
+    }
+
+    function isValidPublicProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid',
+        'displayName',
+        'city',
+        'ward',
+        'citizenId',
+        'points',
+        'complaintsCount',
+        'badgesCount',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid',
+        'displayName',
+        'city',
+        'ward',
+        'citizenId',
+        'points',
+        'complaintsCount',
+        'badgesCount',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.uid is string && data.uid == userId && isValidId(data.uid) &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+      isValidCity(data.city) &&
+      data.ward is string && data.ward.size() >= 2 && data.ward.size() <= 100 &&
+      data.citizenId is string && data.citizenId.size() >= 2 && data.citizenId.size() <= 24 &&
+      data.points is number && data.points >= 0 && data.points <= 1000000 &&
+      data.complaintsCount is number && data.complaintsCount >= 0 && data.complaintsCount <= 100000 &&
+      data.badgesCount is number && data.badgesCount >= 0 && data.badgesCount <= 1000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt']) &&
+      data.keys().hasOnly(['uid', 'email', 'mobilePhone', 'createdAt', 'updatedAt']) &&
+      data.uid is string && data.uid == userId && isValidId(data.uid) &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+      (!('mobilePhone' in data) || (data.mobilePhone is string && data.mobilePhone.size() <= 24)) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidTicket(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'ticketCode',
+        'title',
+        'subtitle',
+        'category',
+        'city',
+        'ward',
+        'department',
+        'aiConfidence',
+        'citizenId',
+        'status',
+        'severity',
+        'progressPercent',
+        'anonymous',
+        'visibility',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId',
+        'ticketCode',
+        'title',
+        'subtitle',
+        'category',
+        'city',
+        'ward',
+        'distance',
+        'department',
+        'dateLabel',
+        'aiConfidence',
+        'citizenId',
+        'assignee',
+        'status',
+        'severity',
+        'progressPercent',
+        'anonymous',
+        'visibility',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.ownerId is string && isValidId(data.ownerId) &&
+      data.ticketCode is string && data.ticketCode.size() >= 3 && data.ticketCode.size() <= 24 &&
+      data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
+      data.subtitle is string && data.subtitle.size() >= 2 && data.subtitle.size() <= 200 &&
+      isValidTicketCategory(data.category) &&
+      isValidCity(data.city) &&
+      data.ward is string && data.ward.size() >= 2 && data.ward.size() <= 100 &&
+      (!('distance' in data) || (data.distance is string && data.distance.size() <= 32)) &&
+      data.department is string && data.department.size() >= 2 && data.department.size() <= 80 &&
+      (!('dateLabel' in data) || (data.dateLabel is string && data.dateLabel.size() <= 32)) &&
+      data.aiConfidence is number && data.aiConfidence >= 0 && data.aiConfidence <= 100 &&
+      data.citizenId is string && data.citizenId.size() >= 2 && data.citizenId.size() <= 32 &&
+      (!('assignee' in data) || (data.assignee is string && data.assignee.size() <= 64)) &&
+      isValidTicketStatus(data.status) &&
+      isValidSeverity(data.severity) &&
+      data.progressPercent is number && data.progressPercent >= 0 && data.progressPercent <= 100 &&
+      data.anonymous is bool &&
+      data.visibility is string && data.visibility in ['public', 'private'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPledge(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'authorName',
+        'citizenId',
+        'city',
+        'ward',
+        'pledgeTitle',
+        'commitment',
+        'visibility',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId',
+        'authorName',
+        'citizenId',
+        'city',
+        'ward',
+        'pledgeTitle',
+        'commitment',
+        'visibility',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.ownerId is string && isValidId(data.ownerId) &&
+      data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+      data.citizenId is string && data.citizenId.size() >= 2 && data.citizenId.size() <= 24 &&
+      isValidCity(data.city) &&
+      data.ward is string && data.ward.size() >= 2 && data.ward.size() <= 100 &&
+      data.pledgeTitle is string && data.pledgeTitle.size() >= 3 && data.pledgeTitle.size() <= 120 &&
+      data.commitment is string && data.commitment.size() >= 5 && data.commitment.size() <= 240 &&
+      data.visibility == 'public' &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // Startup connection check document
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // Public non-PII profiles
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isBootstrappedAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidPublicProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidPublicProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            request.auth.uid == userId &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'city',
+              'ward',
+              'points',
+              'complaintsCount',
+              'badgesCount',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+
+      // Owner-isolated PII subcollection
+      match /private/{docId} {
+        allow get: if isVerifiedUser() && docId == 'info' && (request.auth.uid == userId || isAdmin());
+        allow create: if isVerifiedUser() &&
+          docId == 'info' &&
+          request.auth.uid == userId &&
+          isValidPrivateInfo(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser() &&
+          docId == 'info' &&
+          (request.auth.uid == userId || isAdmin()) &&
+          isValidPrivateInfo(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'mobilePhone', 'updatedAt']);
+        allow delete: if isAdmin() && docId == 'info';
+      }
+    }
+
+    // Civic tickets collection
+    match /tickets/{ticketId} {
+      allow get: if isSignedIn() &&
+        isValidId(ticketId) &&
+        (existing().visibility == 'public' || existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() &&
+        (existing().visibility == 'public' || existing().ownerId == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(ticketId) &&
+        isValidTicket(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'Submitted' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(ticketId) &&
+        isValidTicket(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().ticketCode == existing().ticketCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().status != 'Resolved' &&
+            existing().ownerId == request.auth.uid &&
+            incoming().status == existing().status &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'severity', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(ticketId);
+    }
+
+    // Our City, Our Responsibility pledges
+    match /pledges/{pledgeId} {
+      allow get: if isSignedIn() &&
+        isValidId(pledgeId) &&
+        (existing().visibility == 'public' || existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() &&
+        (existing().visibility == 'public' || existing().ownerId == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(pledgeId) &&
+        isValidPledge(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(pledgeId) &&
+        isValidPledge(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['pledgeTitle', 'commitment', 'ward', 'city', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerifiedUser() &&
+        isValidId(pledgeId) &&
+        (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Admin roster (no client self-escalation)
+    match /admins/{adminUid} {
+      allow get: if isVerifiedUser() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow create, update: if isBootstrappedAdmin() &&
+        isValidId(adminUid) &&
+        incoming().keys().hasAll(['uid', 'grantedAt']) &&
+        incoming().keys().hasOnly(['uid', 'grantedAt']) &&
+        incoming().uid == adminUid &&
+        incoming().grantedAt is timestamp;
+      allow delete: if isBootstrappedAdmin() && isValidId(adminUid);
+    }
+  }
+}

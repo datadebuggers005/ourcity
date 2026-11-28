@@ -2,11 +2,20 @@ import { useMemo, useState } from 'react';
 import type { CityName, FeedPost, NavScreen, PriorityLogItem } from '../types/civic';
 import { CivicImage } from '../components/CivicImage';
 import { Icon } from '../components/Icon';
+import { ResponsibilityCharterSection } from '../components/ResponsibilityCharterSection';
+import type { CivicPledge } from '../utils/firebaseCivic';
 
 interface FeedScreenProps {
   city: CityName;
+  ward: string;
   posts: FeedPost[];
   priorityLog: PriorityLogItem[];
+  firebaseReady: boolean;
+  firebaseUserUid: string | null;
+  pledges: CivicPledge[];
+  onGoogleSignIn: () => Promise<void>;
+  onAddPledge: (pledgeTitle: string, commitment: string) => Promise<void>;
+  onDeletePledge: (pledgeId: string) => Promise<void>;
   onUpvotePost: (postId: string) => void;
   onAddComment: (postId: string, text: string) => void;
   onUpvotePriority: (logId: string) => void;
@@ -24,8 +33,15 @@ const CATEGORIES = [
 
 export function FeedScreen({
   city,
+  ward,
   posts,
   priorityLog,
+  firebaseReady,
+  firebaseUserUid,
+  pledges,
+  onGoogleSignIn,
+  onAddPledge,
+  onDeletePledge,
   onUpvotePost,
   onAddComment,
   onUpvotePriority,
@@ -466,6 +482,19 @@ export function FeedScreen({
           )}
         </section>
       </div>
+
+      {/* Our City, Our Responsibility Shared Charter */}
+      <ResponsibilityCharterSection
+        city={city}
+        ward={ward}
+        firebaseReady={firebaseReady}
+        firebaseUserUid={firebaseUserUid}
+        pledges={pledges}
+        onGoogleSignIn={onGoogleSignIn}
+        onAddPledge={onAddPledge}
+        onDeletePledge={onDeletePledge}
+        compact
+      />
     </div>
   );
 }
