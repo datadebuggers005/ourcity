@@ -3,6 +3,7 @@ import type { CityName, NavScreen, UserProfile, UserRole } from '../types/civic'
 import { STITCH_ASSETS } from '../data/civicData';
 import { CivicImage } from '../components/CivicImage';
 import { Icon } from '../components/Icon';
+import { safeJsonFetch, staticLoginUser, staticRegisterUser } from '../utils/apiClient';
 
 interface OnboardingScreenProps {
   ward: string;
@@ -232,36 +233,44 @@ export function LoginScreen({ onNavigate, onAuthSuccess, onShowToast }: LoginScr
 
     setSubmitting(true);
     try {
-      const resp = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: email.trim(),
-          password,
-        }),
-      });
-      const data = (await resp.json()) as {
-        user?: AuthUserPayload;
-        token?: string;
-        error?: string;
-      };
-      if (!resp.ok || !data.user || !data.token) {
-        setErrorMsg(data.error || 'Unable to sign in. Please check your credentials.');
+      const resp = await safeJsonFetch<{ user?: AuthUserPayload; token?: string }>(
+        '/api/auth/login',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: email.trim(),
+            password,
+          }),
+        }
+      );
+
+      let signedInUser = resp.data?.user;
+      let signedInToken = resp.data?.token;
+
+      if (resp.staticFallback) {
+        const localRes = staticLoginUser(email, password);
+        if (localRes.error || !localRes.user || !localRes.token) {
+          setErrorMsg(localRes.error || 'Unable to sign in. Please check your credentials.');
+          return;
+        }
+        signedInUser = localRes.user;
+        signedInToken = localRes.token;
+      } else if (!resp.ok || !signedInUser || !signedInToken) {
+        setErrorMsg(resp.error || 'Unable to sign in. Please check your credentials.');
         return;
       }
 
       onAuthSuccess(
         {
-          ...data.user,
-          name: fullName.trim() || data.user.name,
-          ward: district || data.user.ward,
+          ...signedInUser,
+          name: fullName.trim() || signedInUser.name,
+          ward: district || signedInUser.ward,
         },
-        data.token
+        signedInToken
       );
-      onShowToast(`Signed in as ${data.user.name} (${data.user.citizenId}).`);
-      onNavigate(data.user.role === 'admin' ? 'admin-console' : 'feed');
-    } catch {
-      setErrorMsg('Network error reaching backend authentication server.');
+      onShowToast(`Signed in as ${signedInUser.name} (${signedInUser.citizenId}).`);
+      onNavigate(signedInUser.role === 'admin' ? 'admin-console' : 'feed');
     } finally {
       setSubmitting(false);
     }
@@ -583,10 +592,29 @@ export function RegisterScreen({
     const picked = WARD_CHOICES.find((w) => w.value === wardChoice) || WARD_CHOICES[0];
     setSubmitting(true);
     try {
-      const resp = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const resp = await safeJsonFetch<{ user?: AuthUserPayload; token?: string }>(
+        '/api/auth/register',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: fullName.trim(),
+            email: email.trim(),
+            password,
+            role,
+            city: picked.city,
+            ward: picked.ward,
+            mobilePhone,
+            staffToken,
+          }),
+        }
+      );
+
+      let createdUser = resp.data?.user;
+      let createdToken = resp.data?.token;
+
+      if (resp.staticFallback) {
+        const localRes = staticRegisterUser({
           name: fullName.trim(),
           email: email.trim(),
           password,
@@ -595,26 +623,23 @@ export function RegisterScreen({
           ward: picked.ward,
           mobilePhone,
           staffToken,
-        }),
-      });
-      const data = (await resp.json()) as {
-        user?: AuthUserPayload;
-        token?: string;
-        error?: string;
-      };
-
-      if (!resp.ok || !data.user || !data.token) {
-        setErrorMsg(data.error || 'Account registration failed.');
+        });
+        if (localRes.error || !localRes.user || !localRes.token) {
+          setErrorMsg(localRes.error || 'Account registration failed.');
+          return;
+        }
+        createdUser = localRes.user;
+        createdToken = localRes.token;
+      } else if (!resp.ok || !createdUser || !createdToken) {
+        setErrorMsg(resp.error || 'Account registration failed.');
         return;
       }
 
-      onAuthSuccess(data.user, data.token);
+      onAuthSuccess(createdUser, createdToken);
       onShowToast(
-        `Account created & saved for ${data.user.name} (${data.user.citizenId})`
+        `Account created & saved for ${createdUser.name} (${createdUser.citizenId})`
       );
       onNavigate(role === 'admin' ? 'admin-console' : 'feed');
-    } catch {
-      setErrorMsg('Network error reaching backend registration service.');
     } finally {
       setSubmitting(false);
     }

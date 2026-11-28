@@ -8,6 +8,7 @@ import type {
 import { STITCH_ASSETS } from '../data/civicData';
 import { CivicImage } from '../components/CivicImage';
 import { Icon } from '../components/Icon';
+import { buildStaticFallbackAnalysis, safeJsonFetch } from '../utils/apiClient';
 
 interface ReportAndAnalyzerScreenProps {
   initialMode: 'report-issue' | 'ai-analyzer';
@@ -113,7 +114,7 @@ export function ReportAndAnalyzerScreen({
     setAnalysisError(null);
 
     try {
-      const res = await fetch('/api/analyze-hazard', {
+      const res = await safeJsonFetch<{ analysis?: AIAnalysisResult }>('/api/analyze-hazard', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -124,12 +125,25 @@ export function ReportAndAnalyzerScreen({
           location: locationLandmark,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Analysis failed.');
+
+      if (res.staticFallback) {
+        const fallback = buildStaticFallbackAnalysis({
+          categoryHint: analyzerCategory,
+          imageName: uploadedName,
+          selectedSampleUrl,
+          location: locationLandmark,
+        });
+        setAnalysisResult(fallback);
+        onShowToast(`Simple Analysis ready (${fallback.category} · Static Host Preview)`);
+        return;
       }
-      setAnalysisResult(data.analysis);
-      onShowToast(`AI verified ${data.analysis.category} (${data.analysis.confidence}%)`);
+
+      if (!res.ok || !res.data?.analysis) {
+        throw new Error(res.error || 'Analysis failed.');
+      }
+
+      setAnalysisResult(res.data.analysis);
+      onShowToast(`AI verified ${res.data.analysis.category} (${res.data.analysis.confidence}%)`);
     } catch (err: unknown) {
       setAnalysisError(err instanceof Error ? err.message : 'Unable to run AI analysis.');
     } finally {
@@ -188,27 +202,27 @@ export function ReportAndAnalyzerScreen({
     let dept = analysisResult?.department;
 
     try {
-      const resp = await fetch('/api/triage-complaint', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          category: complaintCategory,
-          description,
-          location: locationLandmark,
-          severity,
-        }),
-      });
-      if (resp.ok) {
-        const data = await resp.json();
-        if (data.triage?.priorityScore) {
-          aiConf = Math.min(99, Math.max(80, data.triage.priorityScore));
+      const resp = await safeJsonFetch<{ triage?: { priorityScore?: number; department?: string } }>(
+        '/api/triage-complaint',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            category: complaintCategory,
+            description,
+            location: locationLandmark,
+            severity,
+          }),
         }
-        if (data.triage?.department) {
-          dept = data.triage.department;
+      );
+      if (resp.ok && resp.data?.triage) {
+        if (resp.data.triage.priorityScore) {
+          aiConf = Math.min(99, Math.max(80, resp.data.triage.priorityScore));
+        }
+        if (resp.data.triage.department) {
+          dept = resp.data.triage.department;
         }
       }
-    } catch {
-      // Proceed smoothly if optional text triage call is unavailable
     } finally {
       setTriaging(false);
     }

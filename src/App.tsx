@@ -31,6 +31,12 @@ import {
 } from './data/civicData';
 import { AppShell } from './components/AppShell';
 import { Icon } from './components/Icon';
+import {
+  getLocalTickets,
+  safeJsonFetch,
+  saveLocalTicket,
+  updateLocalTicketStatus,
+} from './utils/apiClient';
 import { LandingScreen } from './screens/LandingScreen';
 import { FeedScreen } from './screens/FeedScreen';
 import { LiveMapScreen } from './screens/LiveMapScreen';
@@ -65,19 +71,23 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/tickets')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { tickets?: CivicTicket[] } | null) => {
-        if (!active || !data?.tickets?.length) return;
-        setTickets((prev) => {
-          const existingIds = new Set(prev.map((t) => t.id));
-          const fresh = data.tickets!.filter((t) => !existingIds.has(t.id));
-          return fresh.length ? [...fresh, ...prev] : prev;
-        });
-      })
-      .catch(() => {
-        // Keep seeded initial tickets when offline
+    const localSaved = getLocalTickets();
+    if (localSaved.length > 0) {
+      setTickets((prev) => {
+        const existingIds = new Set(prev.map((t) => t.id));
+        const freshLocal = localSaved.filter((t) => !existingIds.has(t.id));
+        return freshLocal.length ? [...freshLocal, ...prev] : prev;
       });
+    }
+
+    safeJsonFetch<{ tickets?: CivicTicket[] }>('/api/tickets').then((resp) => {
+      if (!active || !resp.ok || !resp.data?.tickets?.length) return;
+      setTickets((prev) => {
+        const existingIds = new Set(prev.map((t) => t.id));
+        const fresh = resp.data!.tickets!.filter((t) => !existingIds.has(t.id));
+        return fresh.length ? [...fresh, ...prev] : prev;
+      });
+    });
     return () => {
       active = false;
     };
@@ -315,15 +325,14 @@ export default function App() {
         ...prev,
       ]);
 
-      fetch('/api/tickets', {
+      saveLocalTicket(newTicket);
+      safeJsonFetch('/api/tickets', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
         },
         body: JSON.stringify(newTicket),
-      }).catch(() => {
-        // Optimistic ticket already updated in state
       });
 
       showToast(`Complaint ${ticketCode} routed to ${dept} (+25 Civic Points)`);
@@ -357,15 +366,14 @@ export default function App() {
       };
 
       setTickets((prev) => [newTicket, ...prev]);
-      fetch('/api/tickets', {
+      saveLocalTicket(newTicket);
+      safeJsonFetch('/api/tickets', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
         },
         body: JSON.stringify(newTicket),
-      }).catch(() => {
-        // Optimistic anonymous ticket already in state
       });
       return ticketCode;
     },
@@ -390,15 +398,14 @@ export default function App() {
             : t
         )
       );
-      fetch(`/api/tickets/${encodeURIComponent(ticketId)}/status`, {
+      updateLocalTicketStatus(ticketId, newStatus);
+      safeJsonFetch(`/api/tickets/${encodeURIComponent(ticketId)}/status`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
           ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
         },
         body: JSON.stringify({ status: newStatus }),
-      }).catch(() => {
-        // Local state already updated
       });
       showToast(`Ticket status updated to ${newStatus}`);
     },

@@ -3,6 +3,7 @@ import type { NavScreen, UserProfile } from '../types/civic';
 import { STITCH_ASSETS } from '../data/civicData';
 import { CivicImage } from '../components/CivicImage';
 import { Icon } from '../components/Icon';
+import { getLocalUsers, safeJsonFetch } from '../utils/apiClient';
 
 interface LandingScreenProps {
   user: UserProfile;
@@ -41,13 +42,9 @@ export function LandingScreen({
 
   useEffect(() => {
     let active = true;
-    fetch('/api/diagnostics')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: DiagnosticsPayload | null) => {
-        if (active && data) setDiagnostics(data);
-      })
-      .catch(() => {
-        // Ignore offline error cleanly; UI shows offline status
+    safeJsonFetch<DiagnosticsPayload>('/api/diagnostics')
+      .then((resp) => {
+        if (active && resp.ok && resp.data) setDiagnostics(resp.data);
       })
       .finally(() => {
         if (active) setLoadingDiag(false);
@@ -445,9 +442,35 @@ export function LandingScreen({
             </div>
           </div>
         ) : (
-          <p className="text-[13px] text-[#ba1a1a]">
-            Backend server not reachable. Make sure npm run dev / node server.ts is running.
-          </p>
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 @2xl:grid-cols-4 gap-2.5">
+              <div className="bg-[#f3f3f6] rounded-xl p-3">
+                <span className="text-[11px] text-[#747783] block">Hosting Mode</span>
+                <span className="text-[14px] font-bold text-[#003b95]">Static Web Ready</span>
+              </div>
+              <div className="bg-[#f3f3f6] rounded-xl p-3">
+                <span className="text-[11px] text-[#747783] block">Photo Analyzer</span>
+                <span className="text-[14px] font-bold text-[#004c25]">Client Preview</span>
+              </div>
+              <div className="bg-[#f3f3f6] rounded-xl p-3">
+                <span className="text-[11px] text-[#747783] block">Local Accounts</span>
+                <span className="text-[16px] font-bold text-[#003b95] tabular-nums">
+                  {getLocalUsers().length}
+                </span>
+              </div>
+              <div className="bg-[#f3f3f6] rounded-xl p-3">
+                <span className="text-[11px] text-[#747783] block">Active Reports</span>
+                <span className="text-[16px] font-bold text-[#1a1c1e] tabular-nums">
+                  {ticketsCount}
+                </span>
+              </div>
+            </div>
+            <p className="text-[12px] text-[#434652]">
+              Running in standalone static mode (accounts &amp; reports save in your browser; demo login:{' '}
+              <span className="font-semibold text-[#1a1c1e]">rahul@ourcity.org</span> /{' '}
+              <span className="font-semibold text-[#1a1c1e]">SuperSecret2025#</span>).
+            </p>
+          </div>
         )}
       </section>
     </div>
