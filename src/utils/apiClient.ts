@@ -4,9 +4,12 @@ import type {
   CivicTicket,
   FeedPost,
   IssueCategory,
+  NotificationItem,
   SeverityLevel,
+  TicketFeedback,
   TicketStatus,
   UserRole,
+  VolunteerMessage,
 } from '../types/civic';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
@@ -302,4 +305,73 @@ export function buildStaticFallbackAnalysis(params: {
     recommendedAction,
     estimatedResponseTime,
   };
+}
+
+const VOLUNTEER_MESSAGES_STORAGE_KEY = 'ourcity_volunteer_messages_v1';
+const NOTIFICATIONS_STORAGE_KEY = 'ourcity_notifications_v1';
+const FEEDBACK_STORAGE_KEY = 'ourcity_ticket_feedback_v1';
+
+export function getLocalVolunteerMessages(): VolunteerMessage[] {
+  try {
+    const raw = window.localStorage.getItem(VOLUNTEER_MESSAGES_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as VolunteerMessage[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveLocalVolunteerMessage(message: VolunteerMessage): void {
+  try {
+    const current = getLocalVolunteerMessages().filter((m) => m.id !== message.id);
+    window.localStorage.setItem(
+      VOLUNTEER_MESSAGES_STORAGE_KEY,
+      JSON.stringify([message, ...current].slice(0, 80))
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function getLocalNotifications(): NotificationItem[] {
+  try {
+    const raw = window.localStorage.getItem(NOTIFICATIONS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as NotificationItem[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveLocalNotifications(items: NotificationItem[]): void {
+  try {
+    window.localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(items.slice(0, 60)));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function getLocalTicketFeedback(): TicketFeedback[] {
+  try {
+    const raw = window.localStorage.getItem(FEEDBACK_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as TicketFeedback[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveLocalTicketFeedback(feedback: TicketFeedback): void {
+  try {
+    const current = getLocalTicketFeedback().filter((f) => f.id !== feedback.id);
+    window.localStorage.setItem(
+      FEEDBACK_STORAGE_KEY,
+      JSON.stringify([feedback, ...current].slice(0, 60))
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
 }

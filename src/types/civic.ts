@@ -6,6 +6,7 @@ export type NavScreen =
   | 'ai-analyzer'
   | 'status'
   | 'sos-dispatcher'
+  | 'volunteer-hub'
   | 'admin-console'
   | 'cities-hub'
   | 'notifications'
@@ -156,6 +157,40 @@ export interface NotificationItem {
   badgeRight?: string;
   unread: boolean;
   targetScreen: 'live-map' | 'status';
+  ticketId?: string;
+  ticketCode?: string;
+  targetCitizenId?: string;
+  feedbackSubmitted?: boolean;
+}
+
+export type VolunteerTopic = 'Idea' | 'Opinion' | 'Volunteer Help' | 'Problem Discussion';
+
+export interface VolunteerMessage {
+  id: string;
+  ownerId?: string;
+  author: string;
+  citizenId: string;
+  role: UserRole;
+  city: CityName;
+  ward: string;
+  topic: VolunteerTopic;
+  text: string;
+  upvotes: number;
+  timeAgo: string;
+  liked?: boolean;
+}
+
+export interface TicketFeedback {
+  id: string;
+  ticketId: string;
+  ticketCode: string;
+  ticketTitle: string;
+  citizenId: string;
+  authorName: string;
+  rating: number;
+  tags: string[];
+  comment: string;
+  createdAtLabel: string;
 }
 
 export interface UserProfile {

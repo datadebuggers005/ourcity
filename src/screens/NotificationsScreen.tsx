@@ -1,27 +1,74 @@
-import { useState } from 'react';
-import type { NavScreen, NotificationItem } from '../types/civic';
+import { useState, type FormEvent } from 'react';
+import type { NavScreen, NotificationItem, TicketFeedback } from '../types/civic';
 import { Icon } from '../components/Icon';
 
 interface NotificationsScreenProps {
   ward: string;
   notifications: NotificationItem[];
+  feedbackList?: TicketFeedback[];
   onMarkRead: (id: string) => void;
   onMarkAllRead: () => void;
   onLoadEarlier: () => void;
   hasLoadedEarlier: boolean;
+  onSubmitFeedback?: (payload: {
+    notificationId?: string;
+    ticketId: string;
+    ticketCode: string;
+    ticketTitle: string;
+    rating: number;
+    tags: string[];
+    comment: string;
+  }) => void;
   onNavigate: (screen: NavScreen) => void;
 }
+
+const FEEDBACK_TAGS = [
+  'Quick Response',
+  'Quality Fix',
+  'Helpful Crew',
+  'Clean Site',
+  'Needs Follow-up',
+];
 
 export function NotificationsScreen({
   ward,
   notifications,
+  feedbackList = [],
   onMarkRead,
   onMarkAllRead,
   onLoadEarlier,
   hasLoadedEarlier,
+  onSubmitFeedback,
   onNavigate,
 }: NotificationsScreenProps) {
   const [loadingEarlier, setLoadingEarlier] = useState(false);
+  const [feedbackTarget, setFeedbackTarget] = useState<NotificationItem | null>(null);
+  const [rating, setRating] = useState(5);
+  const [selectedTags, setSelectedTags] = useState<string[]>(['Quick Response', 'Quality Fix']);
+  const [comment, setComment] = useState('');
+
+  const toggleTag = (tag: string) => {
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+    );
+  };
+
+  const handleFeedbackSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!feedbackTarget || !onSubmitFeedback) return;
+    onSubmitFeedback({
+      notificationId: feedbackTarget.id,
+      ticketId: feedbackTarget.ticketId || feedbackTarget.id,
+      ticketCode: feedbackTarget.ticketCode || '#RESOLVED',
+      ticketTitle: feedbackTarget.title,
+      rating,
+      tags: selectedTags,
+      comment: comment.trim() || 'Issue resolved satisfactorily.',
+    });
+    setFeedbackTarget(null);
+    setComment('');
+    setRating(5);
+  };
 
   const unreadCount = notifications.filter((n) => n.unread).length;
 
@@ -157,6 +204,37 @@ export function NotificationsScreen({
                           {item.badgeRight}
                         </span>
                       )}
+                      {item.badgeLeft === 'Resolved' && (() => {
+                        const existingFeedback = feedbackList.find(
+                          (f) =>
+                            (item.ticketId && f.ticketId === item.ticketId) ||
+                            f.ticketTitle === item.title
+                        );
+                        if (item.feedbackSubmitted || existingFeedback) {
+                          return (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#dae2ff] text-[#002768] text-[11px] font-bold">
+                              <Icon name="star" filled className="text-[13px] text-[#003b95]" />
+                              Feedback Submitted
+                              {existingFeedback ? ` (${existingFeedback.rating}/5)` : ''}
+                            </span>
+                          );
+                        }
+                        if (!onSubmitFeedback) return null;
+                        return (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onMarkRead(item.id);
+                              setFeedbackTarget(item);
+                            }}
+                            className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#003b95] hover:bg-[#002768] text-white text-[11px] font-semibold transition-colors cursor-pointer"
+                          >
+                            <Icon name="rate_review" className="text-[14px]" />
+                            <span>Give Feedback</span>
+                          </button>
+                        );
+                      })()}
                     </div>
                     <Icon
                       name="chevron_right"
@@ -194,6 +272,124 @@ export function NotificationsScreen({
           Showing {notifications.length} of 28 nearby events
         </p>
       </div>
+
+      {/* Resolution Feedback Modal */}
+      {feedbackTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Resolution Feedback Form"
+          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4"
+        >
+          <form
+            onSubmit={handleFeedbackSubmit}
+            className="w-full max-w-md bg-[#ffffff] rounded-2xl p-5 shadow-2xl border border-[#eeeef0] space-y-4"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#97f7b1]/60 text-[#00210d] text-[10.5px] font-bold uppercase">
+                  <Icon name="check_circle" className="text-[13px]" />
+                  Problem Resolved
+                </span>
+                <h3 className="text-[17px] font-bold text-[#1a1c1e] mt-1.5">
+                  Rate Municipal Resolution
+                </h3>
+                <p className="text-[12px] text-[#434652] mt-0.5">{feedbackTarget.title}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFeedbackTarget(null)}
+                className="p-1 rounded-full hover:bg-[#f3f3f6] text-[#747783] cursor-pointer"
+                aria-label="Close feedback modal"
+              >
+                <Icon name="close" className="text-[20px]" />
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[12px] font-semibold text-[#1a1c1e]">
+                Satisfaction Rating
+              </label>
+              <div className="flex items-center gap-1.5">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    type="button"
+                    onClick={() => setRating(star)}
+                    className="p-1 rounded-lg hover:bg-[#f3f3f6] cursor-pointer"
+                    aria-label={`Rate ${star} stars`}
+                  >
+                    <Icon
+                      name="star"
+                      filled={star <= rating}
+                      className={`text-[26px] ${
+                        star <= rating ? 'text-[#f59e0b]' : 'text-[#c4c6d4]'
+                      }`}
+                    />
+                  </button>
+                ))}
+                <span className="ml-2 text-[12px] font-bold text-[#003b95]">{rating}/5</span>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[12px] font-semibold text-[#1a1c1e]">
+                What went well?
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {FEEDBACK_TAGS.map((tag) => {
+                  const active = selectedTags.includes(tag);
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => toggleTag(tag)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[#003b95] text-white'
+                          : 'bg-[#f3f3f6] text-[#434652] hover:bg-[#e8e8ea]'
+                      }`}
+                    >
+                      {tag}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[12px] font-semibold text-[#1a1c1e]">
+                Additional Comments
+              </label>
+              <textarea
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                rows={3}
+                maxLength={600}
+                placeholder="Share how the crew handled this issue or if anything else is needed..."
+                className="w-full rounded-xl bg-[#f9f9fc] border border-[#e2e2e5] focus:border-[#003b95] focus:bg-white p-3 text-[13px] text-[#1a1c1e] outline-none resize-y"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setFeedbackTarget(null)}
+                className="px-4 py-2 rounded-full bg-[#f3f3f6] text-[#434652] text-[12px] font-semibold hover:bg-[#e8e8ea] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#003b95] hover:bg-[#002768] text-white text-[12px] font-semibold cursor-pointer"
+              >
+                <Icon name="send" className="text-[15px]" />
+                <span>Submit Feedback</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

@@ -16,9 +16,12 @@ import type {
   NotificationItem,
   PriorityLogItem,
   SeverityLevel,
+  TicketFeedback,
   TicketStatus,
   UserProfile,
   UserRole,
+  VolunteerMessage,
+  VolunteerTopic,
 } from './types/civic';
 import {
   EARLIER_NOTIFICATIONS,
@@ -27,8 +30,10 @@ import {
   INITIAL_MAP_INCIDENTS,
   INITIAL_NOTIFICATIONS,
   INITIAL_PRIORITY_LOG,
+  INITIAL_TICKET_FEEDBACK,
   INITIAL_TICKETS,
   INITIAL_USER_PROFILE,
+  INITIAL_VOLUNTEER_MESSAGES,
   STITCH_ASSETS,
 } from './data/civicData';
 import { AppShell } from './components/AppShell';
@@ -37,11 +42,17 @@ import {
   clearLocalAuthSession,
   getLocalAuthSession,
   getLocalFeedPosts,
+  getLocalNotifications,
+  getLocalTicketFeedback,
   getLocalTickets,
+  getLocalVolunteerMessages,
   safeJsonFetch,
   saveLocalAuthSession,
   saveLocalFeedPost,
+  saveLocalNotifications,
   saveLocalTicket,
+  saveLocalTicketFeedback,
+  saveLocalVolunteerMessage,
   updateLocalTicketStatus,
 } from './utils/apiClient';
 import { hydrateTicketsWithImages, saveTicketImagePreview } from './utils/imageHelper';
@@ -49,21 +60,30 @@ import { auth } from './firebase';
 import {
   createFirestoreAnonymousReport,
   createFirestoreFeedPost,
+  createFirestoreNotification,
   createFirestorePledge,
   createFirestoreTicket,
+  createFirestoreTicketFeedback,
+  createFirestoreVolunteerMessage,
   DEFAULT_SITE_CONFIG,
   deleteFirestorePledge,
+  deleteFirestoreVolunteerMessage,
   seedStarterDataToFirestore,
   signInWithGoogleCivic,
   signOutFirebaseCivic,
   subscribeFirestoreJurisdictions,
+  subscribeFirestoreNotifications,
   subscribeFirestorePledges,
   subscribeFirestorePublicFeedPosts,
   subscribeFirestoreSiteConfig,
+  subscribeFirestoreTicketFeedback,
   subscribeFirestoreTickets,
+  subscribeFirestoreVolunteerMessages,
   syncFirebaseUserProfile,
+  updateFirestoreNotificationState,
   updateFirestoreTicketStatus,
   updateFirestoreUserProfile,
+  upvoteFirestoreVolunteerMessage,
   type CivicPledge,
   type SiteConfigData,
 } from './utils/firebaseCivic';
@@ -73,6 +93,7 @@ import { LiveMapScreen } from './screens/LiveMapScreen';
 import { ReportAndAnalyzerScreen } from './screens/ReportAndAnalyzerScreen';
 import { StatusScreen } from './screens/StatusScreen';
 import { AnonymousSosScreen } from './screens/AnonymousSosScreen';
+import { VolunteerHubScreen } from './screens/VolunteerHubScreen';
 import { AdminConsoleScreen } from './screens/AdminConsoleScreen';
 import { CitiesHubScreen } from './screens/CitiesHubScreen';
 import { NotificationsScreen } from './screens/NotificationsScreen';
@@ -106,7 +127,22 @@ export default function App() {
     hydrateTicketsWithImages(INITIAL_TICKETS)
   );
   const [jurisdictions, setJurisdictions] = useState<Jurisdiction[]>(INITIAL_JURISDICTIONS);
-  const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState<NotificationItem[]>(() => {
+    const saved = getLocalNotifications();
+    if (saved.length === 0) return INITIAL_NOTIFICATIONS;
+    const seen = new Set(saved.map((n) => n.id));
+    return [...saved, ...INITIAL_NOTIFICATIONS.filter((n) => !seen.has(n.id))];
+  });
+  const [volunteerMessages, setVolunteerMessages] = useState<VolunteerMessage[]>(() => {
+    const saved = getLocalVolunteerMessages();
+    const seen = new Set(saved.map((m) => m.id));
+    return [...saved, ...INITIAL_VOLUNTEER_MESSAGES.filter((m) => !seen.has(m.id))];
+  });
+  const [ticketFeedback, setTicketFeedback] = useState<TicketFeedback[]>(() => {
+    const saved = getLocalTicketFeedback();
+    const seen = new Set(saved.map((f) => f.id));
+    return [...saved, ...INITIAL_TICKET_FEEDBACK.filter((f) => !seen.has(f.id))];
+  });
   const [hasLoadedEarlier, setHasLoadedEarlier] = useState(false);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -165,10 +201,16 @@ export default function App() {
 
   useEffect(() => {
     let unsubTickets: (() => void) | undefined;
+    let unsubVolunteer: (() => void) | undefined;
+    let unsubNotifications: (() => void) | undefined;
+    let unsubFeedback: (() => void) | undefined;
 
     const unsubAuth = onAuthStateChanged(auth, async (fbUser) => {
       setFirebaseReady(true);
       unsubTickets?.();
+      unsubVolunteer?.();
+      unsubNotifications?.();
+      unsubFeedback?.();
 
       if (!fbUser) {
         setFirebaseUserUid(null);
@@ -220,11 +262,47 @@ export default function App() {
           return hydrateTicketsWithImages(Array.from(byId.values()));
         });
       });
+
+      unsubVolunteer = subscribeFirestoreVolunteerMessages((cloudMessages) => {
+        if (cloudMessages.length === 0) return;
+        setVolunteerMessages((prev) => {
+          const byId = new Map<string, VolunteerMessage>();
+          for (const item of [...cloudMessages, ...prev]) {
+            byId.set(item.id, item);
+          }
+          return Array.from(byId.values());
+        });
+      });
+
+      unsubNotifications = subscribeFirestoreNotifications((cloudNotifs) => {
+        if (cloudNotifs.length === 0) return;
+        setNotifications((prev) => {
+          const byId = new Map<string, NotificationItem>();
+          for (const item of [...cloudNotifs, ...prev]) {
+            byId.set(item.id, item);
+          }
+          return Array.from(byId.values());
+        });
+      });
+
+      unsubFeedback = subscribeFirestoreTicketFeedback((cloudFeedback) => {
+        if (cloudFeedback.length === 0) return;
+        setTicketFeedback((prev) => {
+          const byId = new Map<string, TicketFeedback>();
+          for (const item of [...cloudFeedback, ...prev]) {
+            byId.set(item.id, item);
+          }
+          return Array.from(byId.values());
+        });
+      });
     });
 
     return () => {
       unsubAuth();
       unsubTickets?.();
+      unsubVolunteer?.();
+      unsubNotifications?.();
+      unsubFeedback?.();
     };
   }, []);
 
@@ -673,6 +751,7 @@ export default function App() {
         showToast('Only verified Admin accounts can update ticket dispatch statuses.');
         return;
       }
+      const targetTicket = tickets.find((t) => t.id === ticketId);
       setTickets((prev) =>
         prev.map((t) =>
           t.id === ticketId
@@ -703,28 +782,198 @@ export default function App() {
         },
         body: JSON.stringify({ status: newStatus }),
       });
+
+      if (newStatus === 'Resolved' && targetTicket) {
+        const notifCategory: 'Water' | 'Potholes' | 'Fires' =
+          targetTicket.category === 'Potholes' || targetTicket.category === 'Road'
+            ? 'Potholes'
+            : targetTicket.category === 'Fires' || targetTicket.category === 'Electricity'
+              ? 'Fires'
+              : 'Water';
+        const resolvedNotif: NotificationItem = {
+          id: `n-res-${ticketId}-${Date.now().toString(36)}`,
+          title: `Your problem is resolved: ${targetTicket.title} (${targetTicket.ticketCode})`,
+          location: targetTicket.location || targetTicket.ward,
+          category: notifCategory,
+          timeAgo: 'Just now',
+          icon: 'check_circle',
+          tone: 'primary',
+          badgeLeft: 'Resolved',
+          badgeRight: 'Feedback Open',
+          unread: true,
+          targetScreen: 'status',
+          ticketId: targetTicket.id,
+          ticketCode: targetTicket.ticketCode,
+          targetCitizenId: targetTicket.citizenId,
+          feedbackSubmitted: false,
+        };
+        setNotifications((prev) => {
+          const next = [resolvedNotif, ...prev];
+          saveLocalNotifications(next);
+          return next;
+        });
+        if (firebaseUserUid) {
+          void createFirestoreNotification(firebaseUserUid, resolvedNotif).catch(() => {
+            // Local notification preserved
+          });
+        }
+        showToast(
+          `Ticket ${targetTicket.ticketCode} marked Resolved. Resolution notification & feedback form sent!`
+        );
+        return;
+      }
+
       showToast(`Ticket status updated to ${newStatus}`);
     },
-    [isAdmin, authToken, firebaseUserUid, showToast]
+    [isAdmin, tickets, authToken, firebaseUserUid, showToast]
   );
 
   const handleAddJurisdiction = useCallback((jur: Omit<Jurisdiction, 'id'>) => {
     setJurisdictions((prev) => [{ ...jur, id: `jur-${Date.now()}` }, ...prev]);
   }, []);
 
-  const handleMarkNotificationRead = useCallback((id: string) => {
-    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, unread: false } : n)));
-  }, []);
+  const handleMarkNotificationRead = useCallback(
+    (id: string) => {
+      setNotifications((prev) => {
+        const next = prev.map((n) => (n.id === id ? { ...n, unread: false } : n));
+        saveLocalNotifications(next);
+        return next;
+      });
+      if (firebaseUserUid) {
+        void updateFirestoreNotificationState(id, { unread: false }).catch(() => {});
+      }
+    },
+    [firebaseUserUid]
+  );
 
   const handleMarkAllNotificationsRead = useCallback(() => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
+    setNotifications((prev) => {
+      const next = prev.map((n) => ({ ...n, unread: false }));
+      saveLocalNotifications(next);
+      return next;
+    });
   }, []);
 
   const handleLoadEarlierNotifications = useCallback(() => {
     if (hasLoadedEarlier) return;
-    setNotifications((prev) => [...prev, ...EARLIER_NOTIFICATIONS]);
+    setNotifications((prev) => {
+      const next = [...prev, ...EARLIER_NOTIFICATIONS];
+      saveLocalNotifications(next);
+      return next;
+    });
     setHasLoadedEarlier(true);
   }, [hasLoadedEarlier]);
+
+  const handleSendVolunteerMessage = useCallback(
+    (topic: VolunteerTopic, text: string) => {
+      const newMsg: VolunteerMessage = {
+        id: `vm-${Date.now().toString(36)}`,
+        ownerId: firebaseUserUid || undefined,
+        author: user.name,
+        citizenId: user.citizenId,
+        role: user.role,
+        city: user.city,
+        ward: user.ward,
+        topic,
+        text,
+        upvotes: 1,
+        timeAgo: 'Just now',
+        liked: true,
+      };
+      setVolunteerMessages((prev) => [newMsg, ...prev]);
+      saveLocalVolunteerMessage(newMsg);
+      if (firebaseUserUid) {
+        void createFirestoreVolunteerMessage(firebaseUserUid, newMsg).catch(() => {
+          // Local message preserved
+        });
+      }
+      showToast('Posted to Volunteer Hub!');
+    },
+    [firebaseUserUid, user, showToast]
+  );
+
+  const handleUpvoteVolunteerMessage = useCallback(
+    (id: string) => {
+      let nextUpvotes = 0;
+      setVolunteerMessages((prev) =>
+        prev.map((m) => {
+          if (m.id !== id) return m;
+          const liked = !m.liked;
+          nextUpvotes = Math.max(0, m.upvotes + (liked ? 1 : -1));
+          const updated = { ...m, liked, upvotes: nextUpvotes };
+          saveLocalVolunteerMessage(updated);
+          return updated;
+        })
+      );
+      if (firebaseUserUid) {
+        void upvoteFirestoreVolunteerMessage(id, nextUpvotes).catch(() => {});
+      }
+    },
+    [firebaseUserUid]
+  );
+
+  const handleDeleteVolunteerMessage = useCallback(
+    (id: string) => {
+      setVolunteerMessages((prev) => prev.filter((m) => m.id !== id));
+      if (firebaseUserUid) {
+        void deleteFirestoreVolunteerMessage(id).catch(() => {});
+      }
+      showToast('Message removed from Volunteer Hub.');
+    },
+    [firebaseUserUid, showToast]
+  );
+
+  const handleSubmitTicketFeedback = useCallback(
+    (payload: {
+      notificationId?: string;
+      ticketId: string;
+      ticketCode: string;
+      ticketTitle: string;
+      rating: number;
+      tags: string[];
+      comment: string;
+    }) => {
+      const fb: TicketFeedback = {
+        id: `fb-${Date.now().toString(36)}`,
+        ticketId: payload.ticketId,
+        ticketCode: payload.ticketCode,
+        ticketTitle: payload.ticketTitle,
+        citizenId: user.citizenId,
+        authorName: user.name,
+        rating: payload.rating,
+        tags: payload.tags,
+        comment: payload.comment,
+        createdAtLabel: 'Just now',
+      };
+      setTicketFeedback((prev) => [fb, ...prev]);
+      saveLocalTicketFeedback(fb);
+
+      if (payload.notificationId) {
+        setNotifications((prev) => {
+          const next = prev.map((n) =>
+            n.id === payload.notificationId
+              ? { ...n, unread: false, feedbackSubmitted: true }
+              : n
+          );
+          saveLocalNotifications(next);
+          return next;
+        });
+        if (firebaseUserUid) {
+          void updateFirestoreNotificationState(payload.notificationId, {
+            unread: false,
+            feedbackSubmitted: true,
+          }).catch(() => {});
+        }
+      }
+
+      if (firebaseUserUid) {
+        void createFirestoreTicketFeedback(firebaseUserUid, fb).catch(() => {});
+      }
+      setUser((prev) => ({ ...prev, points: prev.points + 15 }));
+      showToast('Thank you! Your resolution feedback was saved (+15 pts).');
+    },
+    [firebaseUserUid, user.citizenId, user.name, showToast]
+  );
 
   const handleUpdateProfile = useCallback(
     (updates: Partial<UserProfile>) => {
@@ -948,6 +1197,18 @@ export default function App() {
         />
       )}
 
+      {isAuthenticated && effectiveScreen === 'volunteer-hub' && (
+        <VolunteerHubScreen
+          user={user}
+          messages={volunteerMessages}
+          firebaseConnected={Boolean(firebaseUserUid)}
+          onSendMessage={handleSendVolunteerMessage}
+          onUpvoteMessage={handleUpvoteVolunteerMessage}
+          onDeleteMessage={handleDeleteVolunteerMessage}
+          onShowToast={showToast}
+        />
+      )}
+
       {isAuthenticated && isAdmin && effectiveScreen === 'admin-console' && (
         <AdminConsoleScreen
           city={user.city}
@@ -976,10 +1237,12 @@ export default function App() {
         <NotificationsScreen
           ward={user.ward}
           notifications={notifications}
+          feedbackList={ticketFeedback}
           onMarkRead={handleMarkNotificationRead}
           onMarkAllRead={handleMarkAllNotificationsRead}
           onLoadEarlier={handleLoadEarlierNotifications}
           hasLoadedEarlier={hasLoadedEarlier}
+          onSubmitFeedback={handleSubmitTicketFeedback}
           onNavigate={handleNavigate}
         />
       )}

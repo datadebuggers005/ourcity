@@ -59,6 +59,7 @@ export function AppShell({
         { id: 'ai-analyzer', label: 'AI Analyzer', icon: 'neurology' },
         { id: 'report-issue', label: 'File Complaint', icon: 'add_circle' },
         { id: 'status', label: isAdmin ? 'All Reports' : 'My Reports', icon: 'fact_check' },
+        { id: 'volunteer-hub', label: 'Volunteer Hub', icon: 'volunteer_activism' },
         { id: 'sos-dispatcher', label: 'Report Anonymously', icon: 'shield_person' },
       ],
     },

@@ -25,9 +25,13 @@ import type {
   FeedPost,
   IssueCategory,
   Jurisdiction,
+  NotificationItem,
   SeverityLevel,
+  TicketFeedback,
   TicketStatus,
   UserRole,
+  VolunteerMessage,
+  VolunteerTopic,
 } from '../types/civic';
 
 export interface CivicPledge {
@@ -854,4 +858,247 @@ export async function seedStarterDataToFirestore(adminUid: string): Promise<{ cr
   }
 
   return { created };
+}
+
+const VALID_VOLUNTEER_TOPICS: readonly VolunteerTopic[] = [
+  'Idea',
+  'Opinion',
+  'Volunteer Help',
+  'Problem Discussion',
+];
+
+function normalizeTopic(topic?: string): VolunteerTopic {
+  return VALID_VOLUNTEER_TOPICS.includes(topic as VolunteerTopic)
+    ? (topic as VolunteerTopic)
+    : 'Idea';
+}
+
+export function subscribeFirestoreVolunteerMessages(
+  onMessages: (messages: VolunteerMessage[]) => void
+): Unsubscribe {
+  const q = query(collection(db, 'volunteerMessages'));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const items: VolunteerMessage[] = snapshot.docs.map((docSnap) => {
+        const d = docSnap.data();
+        return {
+          id: docSnap.id,
+          ownerId: typeof d.ownerId === 'string' ? d.ownerId : undefined,
+          author: String(d.author || 'Citizen'),
+          citizenId: String(d.citizenId || '#4092'),
+          role: d.role === 'admin' ? 'admin' : 'citizen',
+          city: normalizeCity(typeof d.city === 'string' ? d.city : 'Mumbai'),
+          ward: String(d.ward || 'Sector 4, City Center'),
+          topic: normalizeTopic(typeof d.topic === 'string' ? d.topic : undefined),
+          text: String(d.text || ''),
+          upvotes: typeof d.upvotes === 'number' ? d.upvotes : 0,
+          timeAgo: String(d.timeAgo || 'Just now'),
+        };
+      });
+      onMessages(items);
+    },
+    (error) => {
+      handleFirestoreError(error, OperationType.LIST, 'volunteerMessages');
+    }
+  );
+}
+
+export async function createFirestoreVolunteerMessage(
+  uid: string,
+  message: VolunteerMessage
+): Promise<void> {
+  const safeId = sanitizeSafeId(message.id);
+  const path = `volunteerMessages/${safeId}`;
+  try {
+    await setDoc(doc(db, 'volunteerMessages', safeId), {
+      ownerId: uid,
+      author: message.author.trim().slice(0, 80) || 'Citizen',
+      citizenId: message.citizenId.slice(0, 24) || '#4092',
+      role: message.role === 'admin' ? 'admin' : 'citizen',
+      city: normalizeCity(message.city),
+      ward: message.ward.trim().slice(0, 100) || 'Sector 4, City Center',
+      topic: normalizeTopic(message.topic),
+      text: message.text.trim().slice(0, 800),
+      upvotes: Math.max(0, Math.round(message.upvotes || 0)),
+      timeAgo: message.timeAgo.slice(0, 40) || 'Just now',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function upvoteFirestoreVolunteerMessage(
+  messageId: string,
+  nextUpvotes: number
+): Promise<void> {
+  const safeId = sanitizeSafeId(messageId);
+  const path = `volunteerMessages/${safeId}`;
+  try {
+    await updateDoc(doc(db, 'volunteerMessages', safeId), {
+      upvotes: Math.max(0, Math.round(nextUpvotes)),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteFirestoreVolunteerMessage(messageId: string): Promise<void> {
+  const safeId = sanitizeSafeId(messageId);
+  const path = `volunteerMessages/${safeId}`;
+  try {
+    await deleteDoc(doc(db, 'volunteerMessages', safeId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export function subscribeFirestoreNotifications(
+  onNotifications: (items: NotificationItem[]) => void
+): Unsubscribe {
+  const q = query(collection(db, 'notifications'));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const items: NotificationItem[] = snapshot.docs.map((docSnap) => {
+        const d = docSnap.data();
+        const cat =
+          d.category === 'Potholes' || d.category === 'Fires' ? d.category : 'Water';
+        const tone =
+          d.tone === 'secondary' || d.tone === 'error' ? d.tone : 'primary';
+        return {
+          id: docSnap.id,
+          title: String(d.title || 'Civic Update'),
+          location: String(d.location || 'Sector 4, City Center'),
+          category: cat,
+          timeAgo: String(d.timeAgo || 'Just now'),
+          icon: String(d.icon || 'check_circle'),
+          tone,
+          badgeLeft: String(d.badgeLeft || 'Resolved'),
+          ...(typeof d.badgeRight === 'string' && d.badgeRight
+            ? { badgeRight: d.badgeRight }
+            : {}),
+          unread: Boolean(d.unread),
+          targetScreen: d.targetScreen === 'live-map' ? 'live-map' : 'status',
+          ...(typeof d.ticketId === 'string' ? { ticketId: d.ticketId } : {}),
+          ...(typeof d.ticketCode === 'string' ? { ticketCode: d.ticketCode } : {}),
+          ...(typeof d.targetCitizenId === 'string'
+            ? { targetCitizenId: d.targetCitizenId }
+            : {}),
+          feedbackSubmitted: Boolean(d.feedbackSubmitted),
+        };
+      });
+      onNotifications(items);
+    },
+    (error) => {
+      handleFirestoreError(error, OperationType.LIST, 'notifications');
+    }
+  );
+}
+
+export async function createFirestoreNotification(
+  uid: string,
+  item: NotificationItem
+): Promise<void> {
+  const safeId = sanitizeSafeId(item.id);
+  const path = `notifications/${safeId}`;
+  try {
+    await setDoc(doc(db, 'notifications', safeId), {
+      ownerId: uid,
+      title: item.title.trim().slice(0, 160),
+      location: item.location.trim().slice(0, 180),
+      category: item.category,
+      timeAgo: item.timeAgo.slice(0, 40) || 'Just now',
+      icon: item.icon.slice(0, 40) || 'check_circle',
+      tone: item.tone,
+      badgeLeft: item.badgeLeft.slice(0, 40),
+      ...(item.badgeRight ? { badgeRight: item.badgeRight.slice(0, 40) } : {}),
+      unread: Boolean(item.unread),
+      targetScreen: item.targetScreen,
+      ...(item.ticketId ? { ticketId: item.ticketId.slice(0, 128) } : {}),
+      ...(item.ticketCode ? { ticketCode: item.ticketCode.slice(0, 24) } : {}),
+      ...(item.targetCitizenId
+        ? { targetCitizenId: item.targetCitizenId.slice(0, 32) }
+        : {}),
+      feedbackSubmitted: Boolean(item.feedbackSubmitted),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function updateFirestoreNotificationState(
+  notificationId: string,
+  updates: { unread?: boolean; feedbackSubmitted?: boolean }
+): Promise<void> {
+  const safeId = sanitizeSafeId(notificationId);
+  const path = `notifications/${safeId}`;
+  try {
+    await updateDoc(doc(db, 'notifications', safeId), {
+      ...updates,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export function subscribeFirestoreTicketFeedback(
+  onFeedback: (items: TicketFeedback[]) => void
+): Unsubscribe {
+  const q = query(collection(db, 'ticketFeedback'));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const items: TicketFeedback[] = snapshot.docs.map((docSnap) => {
+        const d = docSnap.data();
+        return {
+          id: docSnap.id,
+          ticketId: String(d.ticketId || ''),
+          ticketCode: String(d.ticketCode || ''),
+          ticketTitle: String(d.ticketTitle || ''),
+          citizenId: String(d.citizenId || '#4092'),
+          authorName: String(d.authorName || 'Citizen'),
+          rating: typeof d.rating === 'number' ? d.rating : 5,
+          tags: Array.isArray(d.tags) ? d.tags.map(String) : [],
+          comment: String(d.comment || ''),
+          createdAtLabel: String(d.createdAtLabel || 'Just now'),
+        };
+      });
+      onFeedback(items);
+    },
+    (error) => {
+      handleFirestoreError(error, OperationType.LIST, 'ticketFeedback');
+    }
+  );
+}
+
+export async function createFirestoreTicketFeedback(
+  uid: string,
+  feedback: TicketFeedback
+): Promise<void> {
+  const safeId = sanitizeSafeId(feedback.id);
+  const path = `ticketFeedback/${safeId}`;
+  try {
+    await setDoc(doc(db, 'ticketFeedback', safeId), {
+      ownerId: uid,
+      ticketId: feedback.ticketId.slice(0, 128),
+      ticketCode: feedback.ticketCode.slice(0, 24),
+      ticketTitle: feedback.ticketTitle.slice(0, 160),
+      citizenId: feedback.citizenId.slice(0, 32),
+      authorName: feedback.authorName.trim().slice(0, 80) || 'Citizen',
+      rating: Math.min(5, Math.max(1, Math.round(feedback.rating))),
+      tags: feedback.tags.slice(0, 8).map((t) => t.slice(0, 40)),
+      comment: feedback.comment.trim().slice(0, 600),
+      createdAtLabel: feedback.createdAtLabel.slice(0, 40) || 'Just now',
+      createdAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
 }

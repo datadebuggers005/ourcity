@@ -5,7 +5,9 @@ import type {
   MapIncident,
   NotificationItem,
   PriorityLogItem,
+  TicketFeedback,
   UserProfile,
+  VolunteerMessage,
 } from '../types/civic';
 
 export const STITCH_ASSETS = {
@@ -597,6 +599,8 @@ export const EARLIER_NOTIFICATIONS: NotificationItem[] = [
     badgeLeft: 'Resolved',
     unread: false,
     targetScreen: 'status',
+    ticketId: 't-7398',
+    ticketCode: '#7398',
   },
   {
     id: 'n-7',
@@ -611,3 +615,56 @@ export const EARLIER_NOTIFICATIONS: NotificationItem[] = [
     targetScreen: 'status',
   },
 ];
+
+export const INITIAL_VOLUNTEER_MESSAGES: VolunteerMessage[] = [
+  {
+    id: 'vm-1',
+    author: 'Riya Sharma',
+    citizenId: '#2184',
+    role: 'citizen',
+    city: 'Mumbai',
+    ward: 'Ward 1 · Marine Drive',
+    topic: 'Volunteer Help',
+    text: 'Organizing a Sunday morning storm-drain cleanup drive near Sector 4 Market Approach. Need 6 volunteers with gloves—municipal squad is supplying bags!',
+    upvotes: 14,
+    timeAgo: '18m ago',
+  },
+  {
+    id: 'vm-2',
+    author: 'Amit Patel',
+    citizenId: '#3310',
+    role: 'citizen',
+    city: 'Mumbai',
+    ward: 'Ward 2 · Central Market',
+    topic: 'Idea',
+    text: 'Idea: Could we add reflective QR markers on repaired potholes so citizens can scan and verify durability after monsoon rains?',
+    upvotes: 21,
+    timeAgo: '1h ago',
+  },
+  {
+    id: 'vm-3',
+    author: 'Priya Nair',
+    citizenId: '#5019',
+    role: 'citizen',
+    city: 'Mumbai',
+    ward: 'Sector 4, City Center',
+    topic: 'Problem Discussion',
+    text: 'The temporary barricade near Metro Station Gate 2 keeps shifting during peak traffic. Anyone nearby able to help document the exact peak hours for the traffic desk?',
+    upvotes: 9,
+    timeAgo: '3h ago',
+  },
+  {
+    id: 'vm-4',
+    author: 'Civic Ops Desk',
+    citizenId: 'ADMIN-01',
+    role: 'admin',
+    city: 'Mumbai',
+    ward: 'Municipal HQ',
+    topic: 'Opinion',
+    text: 'Great suggestion on post-monsoon durability checks, Amit! Please keep sharing ward-level ideas here—our engineering teams review top-upvoted threads every Friday.',
+    upvotes: 17,
+    timeAgo: '45m ago',
+  },
+];
+
+export const INITIAL_TICKET_FEEDBACK: TicketFeedback[] = [];

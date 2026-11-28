@@ -564,5 +564,72 @@ service cloud.firestore {
         incoming().grantedAt is timestamp;
       allow delete: if isBootstrappedAdmin() && isValidId(adminUid);
     }
+
+    // Volunteer Hub chat messages (logged-in community ideas, opinions & problem discussions)
+    match /volunteerMessages/{messageId} {
+      allow get, list: if isSignedIn() && isValidId(messageId);
+      allow create: if isVerifiedUser() &&
+        isValidId(messageId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().text is string &&
+        incoming().text.size() >= 1 &&
+        incoming().text.size() <= 800 &&
+        incoming().author is string &&
+        incoming().author.size() >= 1 &&
+        incoming().author.size() <= 80 &&
+        incoming().topic in ['Idea', 'Opinion', 'Volunteer Help', 'Problem Discussion'] &&
+        isValidCity(incoming().city) &&
+        incoming().upvotes is number &&
+        incoming().upvotes >= 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(messageId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['upvotes', 'updatedAt']) ||
+          (
+            existing().ownerId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['text', 'topic', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(messageId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Resolution & civic notifications
+    match /notifications/{notificationId} {
+      allow get, list: if isSignedIn();
+      allow create: if isVerifiedUser() &&
+        isValidId(notificationId) &&
+        incoming().title is string &&
+        incoming().title.size() >= 1 &&
+        incoming().title.size() <= 160 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || incoming().ownerId == request.auth.uid);
+      allow update: if isVerifiedUser() &&
+        isValidId(notificationId) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['unread', 'feedbackSubmitted', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(notificationId);
+    }
+
+    // Citizen resolution feedback for solved complaints
+    match /ticketFeedback/{feedbackId} {
+      allow get, list: if isSignedIn();
+      allow create: if isVerifiedUser() &&
+        isValidId(feedbackId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().rating is number &&
+        incoming().rating >= 1 &&
+        incoming().rating <= 5 &&
+        incoming().comment is string &&
+        incoming().comment.size() <= 600 &&
+        incoming().createdAt == request.time;
+      allow delete: if isAdmin() && isValidId(feedbackId);
+    }
   }
 }
