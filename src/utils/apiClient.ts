@@ -101,26 +101,14 @@ export function isValidOfficerToken(token?: string): boolean {
   return /^(BMC|ADMIN|MCGM|GOV|OC-ADMIN)-[A-Z0-9-]{4,}$/.test(cleaned);
 }
 
-const DEFAULT_DEMO_USER: ClientUserRecord = {
-  id: 'usr-demo-4092',
-  name: 'Rahul Sharma',
-  email: 'rahul@ourcity.org',
-  password: 'SuperSecret2025#',
-  role: 'citizen',
-  city: 'Mumbai',
-  ward: 'Sector 4, City Center',
-  citizenId: '#4092',
-};
-
 export function getLocalUsers(): ClientUserRecord[] {
   try {
     const raw = window.localStorage.getItem(USERS_STORAGE_KEY);
-    if (!raw) return [DEFAULT_DEMO_USER];
+    if (!raw) return [];
     const parsed = JSON.parse(raw) as ClientUserRecord[];
-    if (!Array.isArray(parsed) || parsed.length === 0) return [DEFAULT_DEMO_USER];
-    return parsed;
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
-    return [DEFAULT_DEMO_USER];
+    return [];
   }
 }
 

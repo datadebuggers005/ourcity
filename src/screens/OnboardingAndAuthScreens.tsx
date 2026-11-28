@@ -251,9 +251,9 @@ export function LoginScreen({
   onShowToast,
 }: LoginScreenProps) {
   const [loginTab, setLoginTab] = useState<'citizen' | 'admin'>('citizen');
-  const [fullName, setFullName] = useState('Rahul Sharma');
-  const [email, setEmail] = useState('rahul@ourcity.org');
-  const [password, setPassword] = useState('SuperSecret2025#');
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [district, setDistrict] = useState('Sector 4, City Center');
   const [otpMode, setOtpMode] = useState(false);
@@ -453,6 +453,7 @@ export function LoginScreen({
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
                 className={`w-full h-11 pl-11 pr-12 bg-[#f3f3f6] rounded-full text-[14px] text-[#1a1c1e] focus:outline-none focus:bg-[#eeeef0] ${
                   showPassword ? '' : 'tracking-widest'
                 }`}
