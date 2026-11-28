@@ -99,23 +99,42 @@ export async function compressImageFile(
   });
 }
 
-function readStoredImageMap(): Record<string, string> {
+interface StoredTicketExtra {
+  imageUrl?: string;
+  imageMeta?: string;
+  location?: string;
+  locationUrl?: string;
+}
+
+function readStoredImageMap(): Record<string, string | StoredTicketExtra> {
   try {
     const raw = window.localStorage.getItem(TICKET_IMAGES_STORAGE_KEY);
     if (!raw) return {};
-    const parsed = JSON.parse(raw) as Record<string, string>;
+    const parsed = JSON.parse(raw) as Record<string, string | StoredTicketExtra>;
     return parsed && typeof parsed === 'object' ? parsed : {};
   } catch {
     return {};
   }
 }
 
-export function saveTicketImagePreview(ticketId: string, ticketCode: string, dataUrl?: string): void {
-  if (!dataUrl || typeof window === 'undefined') return;
+export function saveTicketImagePreview(
+  ticketId: string,
+  ticketCode: string,
+  dataUrl?: string,
+  extra?: { imageMeta?: string; location?: string; locationUrl?: string }
+): void {
+  if (typeof window === 'undefined') return;
+  if (!dataUrl && !extra?.location && !extra?.locationUrl) return;
   try {
     const map = readStoredImageMap();
-    map[ticketId] = dataUrl;
-    map[ticketCode] = dataUrl;
+    const record: StoredTicketExtra = {
+      ...(dataUrl ? { imageUrl: dataUrl } : {}),
+      ...(extra?.imageMeta ? { imageMeta: extra.imageMeta } : {}),
+      ...(extra?.location ? { location: extra.location } : {}),
+      ...(extra?.locationUrl ? { locationUrl: extra.locationUrl } : {}),
+    };
+    map[ticketId] = record;
+    map[ticketCode] = record;
 
     // Keep storage bounded to latest 30 entries if needed
     const keys = Object.keys(map);
@@ -133,15 +152,26 @@ export function saveTicketImagePreview(ticketId: string, ticketCode: string, dat
 export function getTicketImagePreview(ticketId: string, ticketCode?: string): string | undefined {
   if (typeof window === 'undefined') return undefined;
   const map = readStoredImageMap();
-  return map[ticketId] || (ticketCode ? map[ticketCode] : undefined);
+  const entry = map[ticketId] || (ticketCode ? map[ticketCode] : undefined);
+  if (!entry) return undefined;
+  return typeof entry === 'string' ? entry : entry.imageUrl;
 }
 
 export function hydrateTicketsWithImages(tickets: CivicTicket[]): CivicTicket[] {
   if (typeof window === 'undefined') return tickets;
   const map = readStoredImageMap();
   return tickets.map((t) => {
-    if (t.imageUrl) return t;
-    const stored = map[t.id] || map[t.ticketCode];
-    return stored ? { ...t, imageUrl: stored } : t;
+    const entry = map[t.id] || map[t.ticketCode];
+    if (!entry) return t;
+    if (typeof entry === 'string') {
+      return t.imageUrl ? t : { ...t, imageUrl: entry };
+    }
+    return {
+      ...t,
+      imageUrl: t.imageUrl || entry.imageUrl,
+      imageMeta: t.imageMeta || entry.imageMeta,
+      location: t.location || entry.location,
+      locationUrl: t.locationUrl || entry.locationUrl,
+    };
   });
 }

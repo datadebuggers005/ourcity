@@ -50,6 +50,8 @@ interface StoredTicket {
   severity: string;
   progressPercent?: number;
   anonymous?: boolean;
+  location?: string;
+  locationUrl?: string;
 }
 
 interface CivicStoreData {
@@ -345,6 +347,11 @@ app.post('/api/tickets', (req, res) => {
     res.status(400).json({ error: 'Ticket title and category are required.' });
     return;
   }
+  const safeLocationUrl =
+    typeof body.locationUrl === 'string' && /^https?:\/\//i.test(body.locationUrl.trim())
+      ? body.locationUrl.trim().slice(0, 500)
+      : undefined;
+
   const store = ensureStore();
   const ticket: StoredTicket = {
     id: body.id || `t-${Date.now()}`,
@@ -353,6 +360,8 @@ app.post('/api/tickets', (req, res) => {
     subtitle: String(body.subtitle || 'Sector 4, City Center').slice(0, 200),
     category: String(body.category),
     ward: String(body.ward || 'Ward 1'),
+    location: body.location ? String(body.location).slice(0, 180) : undefined,
+    locationUrl: safeLocationUrl,
     distance: String(body.distance || '0.4 km'),
     department: String(body.department || 'Municipal Operations'),
     dateLabel: String(body.dateLabel || 'Just now'),

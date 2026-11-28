@@ -11,6 +11,7 @@ import { STITCH_ASSETS } from '../data/civicData';
 import { CivicImage } from '../components/CivicImage';
 import { Icon } from '../components/Icon';
 import { ImagePreviewModal } from '../components/ImagePreviewModal';
+import { isSafeHttpUrl } from '../utils/locationHelper';
 
 interface AdminConsoleScreenProps {
   city: CityName;
@@ -21,7 +22,7 @@ interface AdminConsoleScreenProps {
   onShowToast: (msg: string) => void;
 }
 
-type AdminWorkspaceView = 'kanban' | 'table' | 'overview';
+type AdminWorkspaceView = 'kanban' | 'anonymous' | 'table' | 'overview';
 
 const OVERVIEW_CATEGORIES: Array<{
   title: string;
@@ -141,6 +142,14 @@ export function AdminConsoleScreen({
       ),
       Resolved: filteredTickets.filter((t) => t.status === 'Resolved'),
     }),
+    [filteredTickets]
+  );
+
+  const anonymousTickets = useMemo(
+    () =>
+      filteredTickets.filter(
+        (t) => Boolean(t.anonymous) || t.citizenId.toLowerCase() === 'anonymous'
+      ),
     [filteredTickets]
   );
 
@@ -382,10 +391,15 @@ export function AdminConsoleScreen({
             )}
           </div>
 
-          <div className="grid grid-cols-3 @2xl:flex items-center bg-[#e2e2e5] p-1 rounded-full shrink-0 w-full @2xl:w-auto">
+          <div className="grid grid-cols-4 @2xl:flex items-center bg-[#e2e2e5] p-1 rounded-full shrink-0 w-full @2xl:w-auto gap-0.5">
             {(
               [
                 { id: 'kanban', label: 'Kanban', icon: 'view_kanban' },
+                {
+                  id: 'anonymous',
+                  label: `Anonymous (${anonymousTickets.length})`,
+                  icon: 'shield_person',
+                },
                 { id: 'table', label: 'Table', icon: 'table_rows' },
                 { id: 'overview', label: 'Overview', icon: 'dashboard' },
               ] as const
@@ -396,14 +410,16 @@ export function AdminConsoleScreen({
                   key={view.id}
                   type="button"
                   onClick={() => setWorkspaceView(view.id)}
-                  className={`px-3 py-1.5 rounded-full text-[12px] font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                  className={`px-2.5 @2xl:px-3 py-1.5 rounded-full text-[11px] @2xl:text-[12px] font-semibold flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
                     active
-                      ? 'bg-[#ffffff] text-[#002768] shadow-sm'
+                      ? view.id === 'anonymous'
+                        ? 'bg-[#ba1a1a] text-white shadow-sm'
+                        : 'bg-[#ffffff] text-[#002768] shadow-sm'
                       : 'text-[#434652] hover:text-[#1a1c1e]'
                   }`}
                 >
-                  <Icon name={view.icon} className="text-[16px]" />
-                  <span>{view.label}</span>
+                  <Icon name={view.icon} className="text-[15px] shrink-0" />
+                  <span className="truncate">{view.label}</span>
                 </button>
               );
             })}
@@ -624,6 +640,147 @@ export function AdminConsoleScreen({
               );
             })}
           </div>
+        </section>
+      )}
+
+      {/* VIEW 1B: SEPARATE ANONYMOUS REPORTS TAB */}
+      {workspaceView === 'anonymous' && (
+        <section className="space-y-3.5">
+          <div className="rounded-2xl bg-[#ffdad6]/45 border border-[#ba1a1a]/25 p-4 flex flex-col @2xl:flex-row @2xl:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#ba1a1a] text-white flex items-center justify-center shrink-0">
+                <Icon name="shield_person" className="text-[22px]" />
+              </div>
+              <div>
+                <h3 className="text-[17px] font-bold text-[#1a1c1e]">
+                  Anonymous Reports Queue ({anonymousTickets.length})
+                </h3>
+                <p className="text-[12px] text-[#434652]">
+                  Zero-trace submissions from guests and shielded citizens—showing reported Ward,
+                  street Location, and map Location URLs without exposing reporter identity.
+                </p>
+              </div>
+            </div>
+            <span className="self-start @2xl:self-auto px-3 py-1 rounded-full bg-[#ffffff] text-[#93000a] text-[11px] font-bold whitespace-nowrap">
+              Identity Protected · 14-A
+            </span>
+          </div>
+
+          {anonymousTickets.length === 0 ? (
+            <div className="bg-[#ffffff] rounded-2xl border border-dashed border-[#c4c6d4] p-8 text-center text-[13px] text-[#747783]">
+              No anonymous reports match the current ward or search filter.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-3.5">
+              {anonymousTickets.map((ticket) => {
+                const safeMapUrl = isSafeHttpUrl(ticket.locationUrl) ? ticket.locationUrl : undefined;
+                return (
+                  <article
+                    key={ticket.id}
+                    className="bg-[#ffffff] rounded-2xl border border-[#eeeef0] p-4 shadow-xs flex flex-col justify-between gap-3"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#ffdad6] text-[#93000a] text-[11px] font-mono font-bold">
+                            {ticket.ticketCode}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full bg-[#f3f3f6] text-[#434652] text-[11px] font-semibold">
+                            {ticket.category}
+                          </span>
+                        </div>
+                        {renderStatusPill(ticket.status)}
+                      </div>
+
+                      <div>
+                        <h4 className="text-[15px] font-bold text-[#1a1c1e]">{ticket.title}</h4>
+                        <p className="text-[12px] text-[#434652] mt-0.5">{ticket.subtitle}</p>
+                      </div>
+
+                      {/* Reported Ward & Street Location + Location URL */}
+                      <div className="rounded-xl bg-[#f9f9fc] border border-[#eeeef0] p-3 space-y-2 text-[12px]">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[#747783] font-semibold">Reported Ward</span>
+                          <span className="font-bold text-[#002768]">{ticket.ward}</span>
+                        </div>
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="text-[#747783] font-semibold shrink-0">Location</span>
+                          <span className="font-semibold text-[#1a1c1e] text-right">
+                            {ticket.location || ticket.subtitle}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#eeeef0]">
+                          <span className="text-[#747783] font-semibold shrink-0">Location URL</span>
+                          {safeMapUrl ? (
+                            <a
+                              href={safeMapUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[#003b95] font-bold hover:underline truncate max-w-[230px]"
+                            >
+                              <Icon name="open_in_new" className="text-[14px] shrink-0" />
+                              <span className="truncate">Open Map Pin</span>
+                            </a>
+                          ) : (
+                            <span className="text-[#747783]">No URL provided</span>
+                          )}
+                        </div>
+                      </div>
+
+                      {ticket.imageUrl && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setZoomPhoto({
+                              src: ticket.imageUrl!,
+                              title: `${ticket.ticketCode} · Anonymous Report`,
+                              subtitle: `${ticket.ward} · ${ticket.location || ticket.subtitle}`,
+                            })
+                          }
+                          className="relative w-full h-36 rounded-xl overflow-hidden border border-[#eeeef0] cursor-pointer group"
+                        >
+                          <CivicImage
+                            src={ticket.imageUrl}
+                            alt={`${ticket.ticketCode} anonymous evidence`}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                            fallbackIcon="photo"
+                          />
+                          <span className="absolute bottom-2 right-2 px-2.5 py-1 rounded-full bg-black/75 text-white text-[10px] font-semibold flex items-center gap-1">
+                            <Icon name="zoom_in" className="text-[13px]" />
+                            <span>Inspect Photo</span>
+                          </span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-2 border-t border-[#f3f3f6]">
+                      <select
+                        aria-label={`Update status for ${ticket.ticketCode}`}
+                        value={ticket.status}
+                        onChange={(e) =>
+                          onUpdateTicketStatus(ticket.id, e.target.value as TicketStatus)
+                        }
+                        className="flex-1 h-9 rounded-full bg-[#f3f3f6] border border-[#e2e2e5] px-3 text-[12px] font-semibold text-[#1a1c1e] cursor-pointer focus:outline-none"
+                      >
+                        <option value="Submitted">Submitted</option>
+                        <option value="Under Review">Under Review</option>
+                        <option value="Dispatched">Dispatched</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Resolved">Resolved</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => setInspectedTicket(ticket)}
+                        className="px-3.5 h-9 rounded-full bg-[#dae2ff] text-[#002768] text-[12px] font-semibold cursor-pointer whitespace-nowrap"
+                      >
+                        Details
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </section>
       )}
 
@@ -1044,18 +1201,38 @@ export function AdminConsoleScreen({
                 </span>
               </div>
               <div>
+                <span className="text-[#747783] block">Reported Ward</span>
+                <span className="font-semibold text-[#002768]">{inspectedTicket.ward}</span>
+              </div>
+              <div className="col-span-2">
+                <span className="text-[#747783] block">Location</span>
+                <span className="font-semibold text-[#1a1c1e]">
+                  {inspectedTicket.location || inspectedTicket.subtitle}
+                </span>
+              </div>
+              {isSafeHttpUrl(inspectedTicket.locationUrl) && (
+                <div className="col-span-2">
+                  <span className="text-[#747783] block">Location URL</span>
+                  <a
+                    href={inspectedTicket.locationUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[#003b95] font-bold hover:underline break-all"
+                  >
+                    <Icon name="open_in_new" className="text-[14px] shrink-0" />
+                    <span>{inspectedTicket.locationUrl}</span>
+                  </a>
+                </div>
+              )}
+              <div>
                 <span className="text-[#747783] block">Department</span>
                 <span className="font-semibold text-[#1a1c1e]">{inspectedTicket.department}</span>
               </div>
               <div>
-                <span className="text-[#747783] block">AI Confidence</span>
+                <span className="text-[#747783] block">AI Confidence &amp; Severity</span>
                 <span className="font-semibold text-[#004c25] tabular-nums">
-                  {inspectedTicket.aiConfidence}%
+                  {inspectedTicket.aiConfidence}% · {inspectedTicket.severity}
                 </span>
-              </div>
-              <div>
-                <span className="text-[#747783] block">Severity</span>
-                <span className="font-semibold text-[#ba1a1a]">{inspectedTicket.severity}</span>
               </div>
             </div>
 

@@ -36,9 +36,11 @@ import { Icon } from './components/Icon';
 import {
   clearLocalAuthSession,
   getLocalAuthSession,
+  getLocalFeedPosts,
   getLocalTickets,
   safeJsonFetch,
   saveLocalAuthSession,
+  saveLocalFeedPost,
   saveLocalTicket,
   updateLocalTicketStatus,
 } from './utils/apiClient';
@@ -73,14 +75,23 @@ import {
   RegisterScreen,
 } from './screens/OnboardingAndAuthScreens';
 
-const PUBLIC_SCREENS: readonly NavScreen[] = ['landing', 'onboarding', 'login', 'register'];
+const PUBLIC_SCREENS: readonly NavScreen[] = [
+  'landing',
+  'onboarding',
+  'sos-dispatcher',
+  'login',
+  'register',
+];
 
 export default function App() {
   const [activeScreen, setActiveScreen] = useState<NavScreen>('landing');
-  const [mobilePreview, setMobilePreview] = useState(false);
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [user, setUser] = useState<UserProfile>(INITIAL_USER_PROFILE);
-  const [posts, setPosts] = useState<FeedPost[]>(INITIAL_FEED_POSTS);
+  const [posts, setPosts] = useState<FeedPost[]>(() => {
+    const saved = getLocalFeedPosts();
+    const seen = new Set(saved.map((p) => p.id));
+    return [...saved, ...INITIAL_FEED_POSTS.filter((p) => !seen.has(p.id))];
+  });
   const [priorityLog, setPriorityLog] = useState<PriorityLogItem[]>(INITIAL_PRIORITY_LOG);
   const [mapIncidents, setMapIncidents] = useState<MapIncident[]>(INITIAL_MAP_INCIDENTS);
   const [tickets, setTickets] = useState<CivicTicket[]>(() =>
@@ -301,7 +312,9 @@ export default function App() {
   const handleSubmitComplaint = useCallback(
     (payload: {
       category: IssueCategory;
+      ward?: string;
       location: string;
+      locationUrl?: string;
       severity: SeverityLevel;
       description: string;
       aiConfidence: number;
@@ -322,14 +335,17 @@ export default function App() {
               : payload.category === 'Waste'
                 ? 'Sanitation Squad'
                 : 'Roads & Infrastructure');
+      const resolvedWard = payload.ward || 'Ward 1';
 
       const newTicket: CivicTicket = {
         id: `t-${Date.now()}`,
         ticketCode,
         title: `${payload.category} Hazard · ${payload.location}`,
-        subtitle: `${user.ward} · ${payload.location}`,
+        subtitle: `${resolvedWard} · ${payload.location}`,
         category: payload.category,
-        ward: 'Ward 1',
+        ward: resolvedWard,
+        location: payload.location,
+        locationUrl: payload.locationUrl,
         distance: '0.4 km',
         department: dept,
         dateLabel: 'Just now',
@@ -378,7 +394,9 @@ export default function App() {
         authorBadge: user.citizenId,
         avatarUrl: user.avatarUrl,
         avatarVerifiedIcon: 'verified',
+        ward: resolvedWard,
         location: payload.location,
+        locationUrl: payload.locationUrl,
         timeAgo: 'Just now',
         statusLabel: payload.severity === 'Critical' ? 'Critical Dispatch' : 'AI Verified',
         statusTone: payload.severity === 'Critical' ? 'secondary' : 'primary',
@@ -412,7 +430,7 @@ export default function App() {
       const newMapIncident: MapIncident = {
         id: `map-${Date.now()}`,
         title: `${payload.category} · ${payload.location}`,
-        subtitle: `${user.ward} · ${payload.severity} severity`,
+        subtitle: `${resolvedWard} · ${payload.severity} severity`,
         category: mapCategory,
         categoryBadge: `${payload.category} Report`,
         distance: '0.4 km away',
@@ -427,7 +445,12 @@ export default function App() {
         aiVerified: true,
       };
 
-      saveTicketImagePreview(newTicket.id, newTicket.ticketCode, payload.imageUrl);
+      saveTicketImagePreview(newTicket.id, newTicket.ticketCode, payload.imageUrl, {
+        imageMeta: payload.imageMeta,
+        location: payload.location,
+        locationUrl: payload.locationUrl,
+      });
+      saveLocalFeedPost(newPost);
       setTickets((prev) => [newTicket, ...prev]);
       setPosts((prev) => [newPost, ...prev]);
       setMapIncidents((prev) => [newMapIncident, ...prev]);
@@ -476,18 +499,40 @@ export default function App() {
   );
 
   const handleSubmitAnonymous = useCallback(
-    (payload: { category: IssueCategory; description: string; attachmentsCount: number }) => {
+    (payload: {
+      category: IssueCategory;
+      ward: string;
+      location: string;
+      locationUrl?: string;
+      description: string;
+      attachmentsCount: number;
+      imageUrl?: string;
+      imageMeta?: string;
+    }) => {
       const randomNum = Math.floor(1000 + (Date.now() % 8999));
       const ticketCode = `#ANON-${randomNum}`;
+      const dept =
+        payload.category === 'Water'
+          ? 'Water & Hydraulic Works'
+          : payload.category === 'Fires'
+            ? 'Fire & Grid Safety Wing'
+            : payload.category === 'Lighting'
+              ? 'Grid & Streetlighting'
+              : payload.category === 'Waste'
+                ? 'Sanitation Squad'
+                : 'Roads & Infrastructure';
+
       const newTicket: CivicTicket = {
         id: `anon-${Date.now()}`,
         ticketCode,
-        title: `Anonymous ${payload.category} Grievance`,
-        subtitle: `${user.ward} · Identity Shielded (${payload.attachmentsCount} EXIF-wiped files)`,
+        title: `Anonymous ${payload.category} · ${payload.location}`,
+        subtitle: `${payload.ward} · ${payload.location} (${payload.attachmentsCount} EXIF-wiped files)`,
         category: payload.category,
-        ward: 'Ward 1',
+        ward: payload.ward,
+        location: payload.location,
+        locationUrl: payload.locationUrl,
         distance: 'Fuzzy 1km',
-        department: 'Civil Protection Desk',
+        department: dept,
         dateLabel: 'Just now',
         aiConfidence: 95,
         citizenId: 'Anonymous',
@@ -495,12 +540,67 @@ export default function App() {
         assigneeAvatar: STITCH_ASSETS.riyaBadgeAvatar,
         status: 'Submitted',
         severity: 'High',
-        progressPercent: 20,
+        progressPercent: 25,
         anonymous: true,
+        imageUrl: payload.imageUrl,
+        imageMeta: payload.imageMeta,
       };
 
-      setTickets((prev) => [newTicket, ...prev]);
+      const mappedFeedCat: FeedPost['category'] =
+        payload.category === 'Potholes' || payload.category === 'Road'
+          ? 'Potholes'
+          : payload.category === 'Fires' || payload.category === 'Electricity'
+            ? 'Fires'
+            : payload.category === 'Lighting'
+              ? 'Lighting'
+              : payload.category === 'Waste'
+                ? 'Waste'
+                : 'Water';
+
+      const newAnonPost: FeedPost = {
+        id: `post-anon-${Date.now()}`,
+        author: 'Anonymous Citizen',
+        authorBadge: 'Zero-Trace',
+        authorRole: 'Anonymous Report',
+        anonymous: true,
+        avatarUrl: STITCH_ASSETS.logoShield,
+        avatarVerifiedIcon: 'shield',
+        ward: payload.ward,
+        location: payload.location,
+        locationUrl: payload.locationUrl,
+        timeAgo: 'Just now',
+        statusLabel: 'Anonymous · AI Routed',
+        statusTone: 'secondary',
+        category: mappedFeedCat,
+        description: payload.description,
+        imageUrl:
+          payload.imageUrl ||
+          (mappedFeedCat === 'Potholes'
+            ? STITCH_ASSETS.potholePhoto
+            : mappedFeedCat === 'Fires'
+              ? STITCH_ASSETS.transformerPhoto
+              : STITCH_ASSETS.waterPipePhoto),
+        imageAlt: `Anonymous ${payload.category} report at ${payload.location}`,
+        aiOverlayIcon: 'verified_user',
+        aiOverlayText: `Anonymous EXIF-Wiped · ${dept}`,
+        pinLabel: `${payload.ward} · ${payload.location}`,
+        upvotes: 1,
+        liked: false,
+        comments: [],
+        departmentLabel: `Assigned: ${dept}`,
+        departmentIcon: 'shield_person',
+      };
+
+      saveTicketImagePreview(newTicket.id, newTicket.ticketCode, payload.imageUrl, {
+        imageMeta: payload.imageMeta,
+        location: payload.location,
+        locationUrl: payload.locationUrl,
+      });
       saveLocalTicket(newTicket);
+      saveLocalFeedPost(newAnonPost);
+      setTickets((prev) => [newTicket, ...prev]);
+      setPosts((prev) => [newAnonPost, ...prev]);
+
       if (firebaseUserUid) {
         void createFirestoreTicket(firebaseUserUid, user.city, newTicket);
       }
@@ -514,7 +614,7 @@ export default function App() {
       });
       return ticketCode;
     },
-    [user.ward, user.city, authToken, firebaseUserUid]
+    [user.city, authToken, firebaseUserUid]
   );
 
   const handleUpdateTicketStatus = useCallback(
@@ -704,14 +804,13 @@ export default function App() {
       onSignOut={handleSignOut}
       onCityChange={handleCityChange}
       unreadNotifications={unreadNotifications}
-      mobilePreview={mobilePreview}
-      onToggleMobilePreview={() => setMobilePreview((prev) => !prev)}
     >
       {effectiveScreen === 'landing' && (
         <LandingScreen
           user={user}
           isAuthenticated={isAuthenticated}
           resolvedCount={resolvedCount}
+          posts={posts}
           firebaseReady={firebaseReady}
           firebaseUserUid={firebaseUserUid}
           pledges={pledges}
@@ -719,7 +818,6 @@ export default function App() {
           onAddPledge={handleAddPledge}
           onDeletePledge={handleDeletePledge}
           onNavigate={handleNavigate}
-          onEnableMobilePreview={() => setMobilePreview(true)}
           onSignOut={handleSignOut}
         />
       )}
@@ -772,9 +870,10 @@ export default function App() {
         />
       )}
 
-      {isAuthenticated && effectiveScreen === 'sos-dispatcher' && (
+      {effectiveScreen === 'sos-dispatcher' && (
         <AnonymousSosScreen
           ward={user.ward}
+          isAuthenticated={isAuthenticated}
           onNavigate={handleNavigate}
           onSubmitAnonymous={handleSubmitAnonymous}
           onShowToast={showToast}

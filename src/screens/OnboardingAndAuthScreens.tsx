@@ -197,20 +197,29 @@ export function OnboardingScreen({
           <>
             <button
               type="button"
-              onClick={() => onNavigate('register')}
+              onClick={() => onNavigate('login')}
               className="w-full h-12 rounded-full bg-[#003b95] hover:bg-[#002768] text-white text-[14px] font-semibold flex items-center justify-center gap-2 shadow-[0_8px_20px_rgba(0,59,149,0.25)] active:scale-[0.98] transition-all cursor-pointer"
             >
-              <span>Create Free Account</span>
-              <Icon name="arrow_forward" className="text-[20px]" />
+              <Icon name="login" className="text-[20px]" />
+              <span>Please Login</span>
             </button>
 
             <button
               type="button"
-              onClick={() => onNavigate('login')}
+              onClick={() => onNavigate('sos-dispatcher')}
+              className="w-full h-12 rounded-full bg-[#ba1a1a] hover:bg-[#93000a] text-white text-[14px] font-semibold flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition-all cursor-pointer"
+            >
+              <Icon name="shield_person" className="text-[20px]" />
+              <span>Report Anonymously (No Login)</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate('register')}
               className="w-full h-12 rounded-full bg-[#ffffff] hover:bg-[#eeeef0] text-[#003b95] text-[14px] font-semibold flex items-center justify-center gap-2 shadow-sm border border-[#e2e2e5] active:scale-[0.98] transition-all cursor-pointer"
             >
-              <Icon name="login" className="text-[20px]" />
-              <span>Sign In (Citizen or Admin)</span>
+              <Icon name="person_add" className="text-[20px]" />
+              <span>Create Free Account</span>
             </button>
           </>
         )}

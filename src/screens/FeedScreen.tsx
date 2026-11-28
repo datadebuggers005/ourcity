@@ -5,6 +5,7 @@ import { Icon } from '../components/Icon';
 import { ImagePreviewModal } from '../components/ImagePreviewModal';
 import { ResponsibilityCharterSection } from '../components/ResponsibilityCharterSection';
 import type { CivicPledge } from '../utils/firebaseCivic';
+import { isSafeHttpUrl } from '../utils/locationHelper';
 
 interface FeedScreenProps {
   city: CityName;
@@ -25,7 +26,8 @@ interface FeedScreenProps {
 }
 
 const CATEGORIES = [
-  { id: 'All', label: 'All Categories', icon: 'apps' },
+  { id: 'All', label: 'All Reports', icon: 'apps' },
+  { id: 'Anonymous', label: 'Anonymous', icon: 'shield_person' },
   { id: 'Water', label: 'Water', icon: 'water_drop', count: 14 },
   { id: 'Potholes', label: 'Potholes', icon: 'construction', count: 9 },
   { id: 'Fires', label: 'Fires', icon: 'local_fire_department', count: 2 },
@@ -59,13 +61,19 @@ export function FeedScreen({
 
   const filteredPosts = useMemo(() => {
     return posts.filter((post) => {
-      const matchesCat = activeCategory === 'All' || post.category === activeCategory;
+      const matchesCat =
+        activeCategory === 'All'
+          ? true
+          : activeCategory === 'Anonymous'
+            ? Boolean(post.anonymous || post.author.toLowerCase().includes('anonymous'))
+            : post.category === activeCategory;
       const q = searchQuery.trim().toLowerCase();
       const matchesQuery =
         !q ||
         post.description.toLowerCase().includes(q) ||
         post.author.toLowerCase().includes(q) ||
         post.location.toLowerCase().includes(q) ||
+        (post.ward || '').toLowerCase().includes(q) ||
         post.category.toLowerCase().includes(q);
       return matchesCat && matchesQuery;
     });
@@ -115,6 +123,14 @@ export function FeedScreen({
 
         {/* Quick Navigation Strip for Mobile & Desktop */}
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
+          <button
+            type="button"
+            onClick={() => onNavigate('sos-dispatcher')}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#ffdad6] text-[#93000a] text-[12px] font-semibold hover:bg-[#ffdad6]/70 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Icon name="shield_person" className="text-[16px]" />
+            <span>Report Anonymously</span>
+          </button>
           <button
             type="button"
             onClick={() => onNavigate('ai-analyzer')}
@@ -327,27 +343,43 @@ export function FeedScreen({
                           src={post.avatarUrl}
                           alt={post.author}
                           className="w-10 h-10 rounded-full object-cover"
-                          fallbackIcon="person"
+                          fallbackIcon={post.anonymous ? 'shield_person' : 'person'}
                         />
                         {post.avatarVerifiedIcon && (
-                          <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-[#003317] rounded-full text-white flex items-center justify-center">
+                          <span
+                            className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full text-white flex items-center justify-center ${
+                              post.anonymous ? 'bg-[#ba1a1a]' : 'bg-[#003317]'
+                            }`}
+                          >
                             <Icon name={post.avatarVerifiedIcon} className="text-[10px]" />
                           </span>
                         )}
                       </div>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="text-[15px] font-bold text-[#1a1c1e] truncate">
                             {post.author}
                           </span>
-                          {post.authorBadge && (
-                            <span className="text-[11px] font-mono font-semibold text-[#003b95]">
-                              {post.authorBadge}
+                          {post.anonymous ? (
+                            <span className="px-2 py-0.5 rounded-full bg-[#ffdad6] text-[#93000a] text-[10px] font-bold">
+                              Anonymous Tag
                             </span>
+                          ) : (
+                            post.authorBadge && (
+                              <span className="text-[11px] font-mono font-semibold text-[#003b95]">
+                                {post.authorBadge}
+                              </span>
+                            )
                           )}
+                          <span className="px-2 py-0.5 rounded-full bg-[#f3f3f6] text-[#434652] text-[10px] font-semibold">
+                            {post.category}
+                          </span>
                         </div>
                         <div className="flex items-center gap-1.5 text-[12px] text-[#747783] truncate">
-                          <span>{post.authorRole || post.location}</span>
+                          <span>
+                            {post.ward ? `${post.ward} · ` : ''}
+                            {post.location}
+                          </span>
                           <span aria-hidden="true">·</span>
                           <span>{post.timeAgo}</span>
                         </div>
@@ -445,11 +477,24 @@ export function FeedScreen({
                       </button>
                     </div>
 
-                    <div className="flex items-center gap-1 text-[12px] text-[#004c25] font-medium min-w-0">
-                      {post.departmentIcon && (
-                        <Icon name={post.departmentIcon} className="text-[15px] shrink-0" />
+                    <div className="flex items-center gap-3 min-w-0">
+                      {isSafeHttpUrl(post.locationUrl) && (
+                        <a
+                          href={post.locationUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[12px] text-[#003b95] font-semibold hover:underline shrink-0"
+                        >
+                          <Icon name="pin_drop" className="text-[15px]" />
+                          <span>Map URL</span>
+                        </a>
                       )}
-                      <span className="truncate">{post.departmentLabel}</span>
+                      <div className="flex items-center gap-1 text-[12px] text-[#004c25] font-medium min-w-0">
+                        {post.departmentIcon && (
+                          <Icon name={post.departmentIcon} className="text-[15px] shrink-0" />
+                        )}
+                        <span className="truncate">{post.departmentLabel}</span>
+                      </div>
                     </div>
                   </div>
 

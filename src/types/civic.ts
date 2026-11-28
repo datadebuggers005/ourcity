@@ -62,9 +62,12 @@ export interface FeedPost {
   author: string;
   authorBadge?: string;
   authorRole?: string;
+  anonymous?: boolean;
   avatarUrl: string;
   avatarVerifiedIcon?: 'verified' | 'shield';
+  ward?: string;
   location: string;
+  locationUrl?: string;
   timeAgo: string;
   statusLabel: string;
   statusTone: 'primary' | 'secondary' | 'tertiary' | 'neutral';
@@ -113,6 +116,8 @@ export interface CivicTicket {
   subtitle: string;
   category: IssueCategory;
   ward: string;
+  location?: string;
+  locationUrl?: string;
   distance: string;
   department: string;
   dateLabel: string;

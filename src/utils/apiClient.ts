@@ -2,6 +2,7 @@ import type {
   AIAnalysisResult,
   CityName,
   CivicTicket,
+  FeedPost,
   IssueCategory,
   SeverityLevel,
   TicketStatus,
@@ -213,6 +214,28 @@ export function updateLocalTicketStatus(id: string, status: TicketStatus) {
         : t
     );
     window.localStorage.setItem(TICKETS_STORAGE_KEY, JSON.stringify(updated));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+const POSTS_STORAGE_KEY = 'ourcity_static_posts_v1';
+
+export function getLocalFeedPosts(): FeedPost[] {
+  try {
+    const raw = window.localStorage.getItem(POSTS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as FeedPost[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveLocalFeedPost(post: FeedPost): void {
+  try {
+    const current = getLocalFeedPosts().filter((p) => p.id !== post.id);
+    window.localStorage.setItem(POSTS_STORAGE_KEY, JSON.stringify([post, ...current].slice(0, 40)));
   } catch {
     // Ignore storage quota errors
   }

@@ -11,6 +11,12 @@ import { Icon } from '../components/Icon';
 import { ImagePreviewModal } from '../components/ImagePreviewModal';
 import { buildStaticFallbackAnalysis, safeJsonFetch } from '../utils/apiClient';
 import { compressImageFile } from '../utils/imageHelper';
+import {
+  fetchCurrentGpsLocation,
+  isSafeHttpUrl,
+  resolveLocationFromUrl,
+  WARD_OPTIONS,
+} from '../utils/locationHelper';
 
 interface ReportAndAnalyzerScreenProps {
   initialMode: 'report-issue' | 'ai-analyzer';
@@ -18,7 +24,9 @@ interface ReportAndAnalyzerScreenProps {
   onNavigate: (screen: NavScreen) => void;
   onSubmitComplaint: (payload: {
     category: IssueCategory;
+    ward?: string;
     location: string;
+    locationUrl?: string;
     severity: SeverityLevel;
     description: string;
     aiConfidence: number;
@@ -86,9 +94,12 @@ export function ReportAndAnalyzerScreen({
 
   // File Complaint Form State
   const [complaintCategory, setComplaintCategory] = useState<string>('water');
+  const [complaintWard, setComplaintWard] = useState<string>(WARD_OPTIONS[0]);
   const [locationLandmark, setLocationLandmark] = useState(
     'Near Metro Station Gate 3, Sector 4'
   );
+  const [locationUrl, setLocationUrl] = useState('');
+  const [fetchingLoc, setFetchingLoc] = useState(false);
   const [severity, setSeverity] = useState<SeverityLevel>('Medium');
   const [description, setDescription] = useState('');
   const [attachedPhotoPreview, setAttachedPhotoPreview] = useState<string | null>(null);
@@ -98,6 +109,43 @@ export function ReportAndAnalyzerScreen({
   const [triaging, setTriaging] = useState(false);
 
   const complaintFileRef = useRef<HTMLInputElement | null>(null);
+
+  const handleFetchFromUrl = async () => {
+    if (!locationUrl.trim()) {
+      onShowToast('Paste a Google Maps or OpenStreetMap URL first.');
+      return;
+    }
+    setFetchingLoc(true);
+    try {
+      const parsed = await resolveLocationFromUrl(locationUrl);
+      if (!parsed.validUrl) {
+        onShowToast(parsed.sourceNote);
+        return;
+      }
+      setLocationUrl(parsed.normalizedUrl);
+      if (parsed.locationLabel) setLocationLandmark(parsed.locationLabel);
+      if (parsed.wardHint) setComplaintWard(parsed.wardHint);
+      onShowToast(parsed.sourceNote);
+    } finally {
+      setFetchingLoc(false);
+    }
+  };
+
+  const handleGpsLocate = async () => {
+    setFetchingLoc(true);
+    try {
+      const gps = await fetchCurrentGpsLocation();
+      setLocationUrl(gps.locationUrl);
+      setLocationLandmark(gps.locationLabel);
+      if (gps.wardHint) setComplaintWard(gps.wardHint);
+      onShowToast('Live GPS location & map URL synced.');
+    } catch {
+      setLocationLandmark('Near Metro Station Gate 3, Sector 4');
+      onShowToast('Location pin synced to Sector 4, City Center');
+    } finally {
+      setFetchingLoc(false);
+    }
+  };
 
   const handleAnalyzerFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -254,7 +302,9 @@ export function ReportAndAnalyzerScreen({
 
     onSubmitComplaint({
       category: mapCategoryToEnum(complaintCategory),
+      ward: complaintWard.split('·')[0].trim(),
       location: locationLandmark,
+      locationUrl: isSafeHttpUrl(locationUrl) ? locationUrl.trim() : undefined,
       severity,
       description: description.trim(),
       aiConfidence: aiConf,
@@ -732,42 +782,87 @@ export function ReportAndAnalyzerScreen({
               </p>
             </div>
 
-            {/* Location Landmark Card */}
-            <div className="bg-[#ffffff] p-3.5 @2xl:p-4 rounded-2xl shadow-sm border border-[#eeeef0] space-y-2">
-              <label
-                htmlFor="location-landmark"
-                className="text-[14px] font-semibold text-[#1a1c1e]"
-              >
-                Location Landmark
-              </label>
-              <div className="relative flex items-center">
-                <Icon
-                  name="location_on"
-                  className="text-[20px] text-[#003b95] absolute left-4 pointer-events-none"
-                />
-                <input
-                  id="location-landmark"
-                  type="text"
-                  value={locationLandmark}
-                  onChange={(e) => setLocationLandmark(e.target.value)}
-                  placeholder="Enter nearby landmark"
-                  className="w-full h-11 pl-11 pr-12 bg-[#f3f3f6] text-[#1a1c1e] text-[14px] rounded-full focus:outline-none"
-                />
-                <button
-                  type="button"
-                  aria-label="Detect current location"
-                  onClick={() => {
-                    setLocationLandmark('Near Metro Station Gate 3, Sector 4');
-                    onShowToast('Location pin synced to Sector 4, City Center');
-                  }}
-                  className="absolute right-2 w-8 h-8 flex items-center justify-center rounded-full bg-[#ffffff] text-[#003b95] shadow-sm cursor-pointer"
+            {/* Ward, Location Landmark & Location URL Card */}
+            <div className="bg-[#ffffff] p-3.5 @2xl:p-4 rounded-2xl shadow-sm border border-[#eeeef0] space-y-3">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="complaint-ward"
+                  className="text-[13px] font-semibold text-[#1a1c1e]"
                 >
-                  <Icon name="my_location" className="text-[18px]" />
-                </button>
+                  Municipal Ward
+                </label>
+                <select
+                  id="complaint-ward"
+                  value={complaintWard}
+                  onChange={(e) => setComplaintWard(e.target.value)}
+                  className="w-full h-10 px-3.5 bg-[#f3f3f6] text-[#1a1c1e] text-[13px] rounded-full focus:outline-none cursor-pointer"
+                >
+                  {WARD_OPTIONS.map((w) => (
+                    <option key={w} value={w}>
+                      {w}
+                    </option>
+                  ))}
+                </select>
               </div>
-              <p className="text-[12px] text-[#434652]">
-                Active jurisdiction: Sector 4, City Center
-              </p>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="location-landmark"
+                  className="text-[13px] font-semibold text-[#1a1c1e]"
+                >
+                  Location Landmark
+                </label>
+                <div className="relative flex items-center">
+                  <Icon
+                    name="location_on"
+                    className="text-[20px] text-[#003b95] absolute left-4 pointer-events-none"
+                  />
+                  <input
+                    id="location-landmark"
+                    type="text"
+                    value={locationLandmark}
+                    onChange={(e) => setLocationLandmark(e.target.value)}
+                    placeholder="Enter nearby landmark"
+                    className="w-full h-11 pl-11 pr-12 bg-[#f3f3f6] text-[#1a1c1e] text-[14px] rounded-full focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={fetchingLoc}
+                    aria-label="Detect current location"
+                    onClick={() => void handleGpsLocate()}
+                    className="absolute right-2 w-8 h-8 flex items-center justify-center rounded-full bg-[#ffffff] text-[#003b95] shadow-sm cursor-pointer disabled:opacity-60"
+                  >
+                    <Icon name="my_location" className="text-[18px]" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="location-map-url"
+                  className="text-[12px] font-semibold text-[#434652]"
+                >
+                  Location URL (Google Maps / OpenStreetMap)
+                </label>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    id="location-map-url"
+                    type="url"
+                    value={locationUrl}
+                    onChange={(e) => setLocationUrl(e.target.value)}
+                    placeholder="Paste map link to auto-fetch street & ward..."
+                    className="flex-1 h-10 px-3.5 bg-[#f3f3f6] text-[#1a1c1e] text-[13px] rounded-full focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={fetchingLoc}
+                    onClick={() => void handleFetchFromUrl()}
+                    className="px-4 h-10 rounded-full bg-[#dae2ff] hover:bg-[#b2c5ff]/70 text-[#002768] text-[12px] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-60"
+                  >
+                    {fetchingLoc ? 'Fetching...' : 'Fetch Location'}
+                  </button>
+                </div>
+              </div>
             </div>
 
             {/* Description Card */}
