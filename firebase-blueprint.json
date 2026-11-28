@@ -131,6 +131,18 @@
           "minLength": 2,
           "maxLength": 100
         },
+        "location": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "locationUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 200000
+        },
         "distance": {
           "type": "string",
           "maxLength": 32
@@ -202,6 +214,116 @@
         "updatedAt"
       ]
     },
+    "FeedPost": {
+      "title": "Public & Anonymous Feed Post",
+      "description": "City feed item visible publicly, including anonymized guest reports and named citizen hazards.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "authorBadge": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "authorRole": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "anonymous": {
+          "type": "boolean"
+        },
+        "ward": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "locationUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "timeAgo": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "statusLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "statusTone": {
+          "type": "string",
+          "enum": ["primary", "secondary", "tertiary"]
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Water", "Potholes", "Fires", "Lighting", "Waste"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 600
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "aiOverlayText": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "pinLabel": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "departmentLabel": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "upvotes": {
+          "type": "number"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "author",
+        "anonymous",
+        "ward",
+        "location",
+        "statusLabel",
+        "statusTone",
+        "category",
+        "description",
+        "upvotes",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
     "CivicResponsibilityPledge": {
       "title": "Civic Responsibility Pledge",
       "description": "Our City, Our Responsibility community pledge committed by a citizen.",
@@ -268,6 +390,113 @@
         "updatedAt"
       ]
     },
+    "SiteConfig": {
+      "title": "Live Landing & Portal Config",
+      "description": "Admin-editable portal branding, taglines, and live impact metrics.",
+      "type": "object",
+      "properties": {
+        "appBrandName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100
+        },
+        "tagline": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "heroTitle": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 180
+        },
+        "heroSubtitle": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "resolvedBaseCount": {
+          "type": "number"
+        },
+        "aiAccuracyRate": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "triageSpeedLabel": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "appBrandName",
+        "tagline",
+        "heroTitle",
+        "heroSubtitle",
+        "resolvedBaseCount",
+        "aiAccuracyRate",
+        "triageSpeedLabel",
+        "visibility",
+        "updatedAt"
+      ]
+    },
+    "JurisdictionRecord": {
+      "title": "City Jurisdiction Hub",
+      "description": "Live-editable city hub and ward SLA status record.",
+      "type": "object",
+      "properties": {
+        "zoneName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "deskName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "activeReports": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["verified", "sos", "pending"]
+        },
+        "icon": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "city": {
+          "type": "string",
+          "enum": ["Mumbai", "Pune", "New Delhi", "Bengaluru"]
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "zoneName",
+        "deskName",
+        "activeReports",
+        "status",
+        "icon",
+        "city",
+        "visibility",
+        "updatedAt"
+      ]
+    },
     "AdminRosterEntry": {
       "title": "Admin Roster Entry",
       "description": "Server/admin-managed civic authority grant document.",
@@ -300,9 +529,21 @@
       "schema": { "$ref": "#/entities/CivicTicket" },
       "description": "Municipal issue reports and anonymous grievances."
     },
+    "/feedPosts/{postId}": {
+      "schema": { "$ref": "#/entities/FeedPost" },
+      "description": "Live public and anonymous city feed posts."
+    },
     "/pledges/{pledgeId}": {
       "schema": { "$ref": "#/entities/CivicResponsibilityPledge" },
       "description": "Our City, Our Responsibility resident civic pledges."
+    },
+    "/siteConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Admin-editable live portal copy and metrics."
+    },
+    "/jurisdictions/{jurisdictionId}": {
+      "schema": { "$ref": "#/entities/JurisdictionRecord" },
+      "description": "Live city hub and SLA records."
     },
     "/admins/{adminUid}": {
       "schema": { "$ref": "#/entities/AdminRosterEntry" },

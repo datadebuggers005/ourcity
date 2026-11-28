@@ -5,7 +5,11 @@ import { CivicImage } from '../components/CivicImage';
 import { Icon } from '../components/Icon';
 import { ImagePreviewModal } from '../components/ImagePreviewModal';
 import { ResponsibilityCharterSection } from '../components/ResponsibilityCharterSection';
-import type { CivicPledge } from '../utils/firebaseCivic';
+import {
+  DEFAULT_SITE_CONFIG,
+  type CivicPledge,
+  type SiteConfigData,
+} from '../utils/firebaseCivic';
 import { isSafeHttpUrl } from '../utils/locationHelper';
 
 interface LandingScreenProps {
@@ -16,6 +20,7 @@ interface LandingScreenProps {
   firebaseReady: boolean;
   firebaseUserUid: string | null;
   pledges: CivicPledge[];
+  siteConfig?: SiteConfigData;
   onGoogleSignIn: () => Promise<void>;
   onAddPledge: (pledgeTitle: string, commitment: string) => Promise<void>;
   onDeletePledge: (pledgeId: string) => Promise<void>;
@@ -150,6 +155,7 @@ export function LandingScreen({
   firebaseReady,
   firebaseUserUid,
   pledges,
+  siteConfig = DEFAULT_SITE_CONFIG,
   onGoogleSignIn,
   onAddPledge,
   onDeletePledge,
@@ -220,19 +226,16 @@ export function LandingScreen({
                 fallbackIcon="location_city"
               />
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#dae2ff]/70 text-[#002768] text-[11px] font-bold">
-                Our City, Our Responsibility
+                {siteConfig.tagline}
               </span>
             </div>
 
             <h1 className="text-[28px] @2xl:text-[42px] font-bold text-[#1a1c1e] leading-[1.12] tracking-tight text-balance">
-              We don&apos;t just solve problems. We build{' '}
-              <span className="text-[#003b95]">civilised cities</span>.
+              {siteConfig.heroTitle}
             </h1>
 
             <p className="text-[14px] @2xl:text-[16px] text-[#434652] leading-relaxed max-w-xl">
-              <strong>Our App, Our City, Our Responsibility</strong> empowers citizens to document
-              street hazards, analyze severity with AI, and hold municipal departments accountable—or
-              submit <strong>anonymous zero-trace reports</strong> directly without even logging in.
+              {siteConfig.heroSubtitle}
             </p>
           </div>
 
@@ -300,21 +303,21 @@ export function LandingScreen({
             <div className="grid grid-cols-3 gap-3 pt-4 border-t border-[#eeeef0]">
               <div>
                 <span className="block text-[20px] @2xl:text-[24px] font-bold text-[#002768] tabular-nums">
-                  {1420 + resolvedCount}
+                  {siteConfig.resolvedBaseCount + resolvedCount}
                 </span>
                 <span className="text-[12px] text-[#747783]">Problems Resolved</span>
               </div>
               <div>
                 <span className="block text-[20px] @2xl:text-[24px] font-bold text-[#004c25] tabular-nums">
-                  98.4%
+                  {siteConfig.aiAccuracyRate}
                 </span>
                 <span className="text-[12px] text-[#747783]">AI Triage Accuracy</span>
               </div>
               <div>
                 <span className="block text-[20px] @2xl:text-[24px] font-bold text-[#994614] tabular-nums">
-                  Zero-Trace
+                  {siteConfig.triageSpeedLabel}
                 </span>
-                <span className="text-[12px] text-[#747783]">Guest Anon Shield</span>
+                <span className="text-[12px] text-[#747783]">Photo Triage Speed</span>
               </div>
             </div>
           </div>

@@ -17,6 +17,8 @@ interface AdminConsoleScreenProps {
   city: CityName;
   user: UserProfile;
   tickets: CivicTicket[];
+  firebaseConnected?: boolean;
+  onSyncToFirestore?: () => Promise<void>;
   onUpdateTicketStatus: (ticketId: string, newStatus: TicketStatus) => void;
   onNavigate: (screen: NavScreen) => void;
   onShowToast: (msg: string) => void;
@@ -93,10 +95,13 @@ export function AdminConsoleScreen({
   city,
   user,
   tickets,
+  firebaseConnected = false,
+  onSyncToFirestore,
   onUpdateTicketStatus,
   onNavigate,
   onShowToast,
 }: AdminConsoleScreenProps) {
+  const [syncingDb, setSyncingDb] = useState(false);
   const [workspaceView, setWorkspaceView] = useState<AdminWorkspaceView>('kanban');
   const [searchQuery, setSearchQuery] = useState('');
   const [wardFilter, setWardFilter] = useState<string>('all');
@@ -224,13 +229,39 @@ export function AdminConsoleScreen({
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onNavigate('cities-hub')}
-          className="px-3 py-1 rounded-full bg-[#ffffff] text-[#003b95] text-[11px] font-bold uppercase tracking-wider shadow-xs hover:bg-[#dae2ff]/40 transition-colors cursor-pointer whitespace-nowrap"
-        >
-          Municipal Hub →
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {onSyncToFirestore && (
+            <button
+              type="button"
+              disabled={syncingDb || !firebaseConnected}
+              onClick={async () => {
+                setSyncingDb(true);
+                try {
+                  await onSyncToFirestore();
+                } finally {
+                  setSyncingDb(false);
+                }
+              }}
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#003b95] hover:bg-[#002768] disabled:opacity-50 text-white text-[11px] font-bold shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Icon name="cloud_upload" className="text-[14px]" />
+              <span>
+                {syncingDb
+                  ? 'Syncing Firebase...'
+                  : firebaseConnected
+                    ? 'Sync All Data to Firebase'
+                    : 'Sign in w/ Google to Sync'}
+              </span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onNavigate('cities-hub')}
+            className="px-3 py-1 rounded-full bg-[#ffffff] text-[#003b95] text-[11px] font-bold uppercase tracking-wider shadow-xs hover:bg-[#dae2ff]/40 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Municipal Hub →
+          </button>
+        </div>
       </div>
 
       {/* Top Row: Volunteer / Coordinator Hero + Live Map Status Card */}

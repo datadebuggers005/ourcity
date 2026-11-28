@@ -47,17 +47,25 @@ import {
 import { hydrateTicketsWithImages, saveTicketImagePreview } from './utils/imageHelper';
 import { auth } from './firebase';
 import {
+  createFirestoreAnonymousReport,
+  createFirestoreFeedPost,
   createFirestorePledge,
   createFirestoreTicket,
+  DEFAULT_SITE_CONFIG,
   deleteFirestorePledge,
+  seedStarterDataToFirestore,
   signInWithGoogleCivic,
   signOutFirebaseCivic,
+  subscribeFirestoreJurisdictions,
   subscribeFirestorePledges,
+  subscribeFirestorePublicFeedPosts,
+  subscribeFirestoreSiteConfig,
   subscribeFirestoreTickets,
   syncFirebaseUserProfile,
   updateFirestoreTicketStatus,
   updateFirestoreUserProfile,
   type CivicPledge,
+  type SiteConfigData,
 } from './utils/firebaseCivic';
 import { LandingScreen } from './screens/LandingScreen';
 import { FeedScreen } from './screens/FeedScreen';
@@ -106,6 +114,7 @@ export default function App() {
   const [firebaseReady, setFirebaseReady] = useState(false);
   const [firebaseUserUid, setFirebaseUserUid] = useState<string | null>(null);
   const [pledges, setPledges] = useState<CivicPledge[]>([]);
+  const [siteConfig, setSiteConfig] = useState<SiteConfigData>(DEFAULT_SITE_CONFIG);
 
   const isAuthenticated = Boolean(authToken || firebaseUserUid);
   const isAdmin = isAuthenticated && user.role === 'admin';
@@ -125,24 +134,62 @@ export default function App() {
     }
   }, []);
 
+  // Public real-time Firestore listeners (live config, feedPosts, pledges, jurisdictions)
+  useEffect(() => {
+    const unsubConfig = subscribeFirestoreSiteConfig((cfg) => {
+      setSiteConfig(cfg);
+    });
+    const unsubPosts = subscribeFirestorePublicFeedPosts((cloudPosts) => {
+      setPosts((prev) => {
+        const byId = new Map<string, FeedPost>();
+        for (const item of [...cloudPosts, ...prev]) {
+          byId.set(item.id, item);
+        }
+        return Array.from(byId.values());
+      });
+    });
+    const unsubPledges = subscribeFirestorePledges((items) => {
+      setPledges(items);
+    });
+    const unsubJurisdictions = subscribeFirestoreJurisdictions((cloudJurs) => {
+      setJurisdictions(cloudJurs);
+    });
+
+    return () => {
+      unsubConfig();
+      unsubPosts();
+      unsubPledges();
+      unsubJurisdictions();
+    };
+  }, []);
+
   useEffect(() => {
     let unsubTickets: (() => void) | undefined;
-    let unsubPledges: (() => void) | undefined;
 
     const unsubAuth = onAuthStateChanged(auth, async (fbUser) => {
       setFirebaseReady(true);
       unsubTickets?.();
-      unsubPledges?.();
 
       if (!fbUser) {
         setFirebaseUserUid(null);
-        setPledges([]);
+        unsubTickets = subscribeFirestoreTickets(null, false, (cloudTickets) => {
+          if (cloudTickets.length === 0) return;
+          setTickets((prev) => {
+            const byId = new Map<string, CivicTicket>();
+            for (const item of [...cloudTickets, ...prev]) {
+              byId.set(item.id, item);
+            }
+            return hydrateTicketsWithImages(Array.from(byId.values()));
+          });
+        });
         return;
       }
 
       setFirebaseUserUid(fbUser.uid);
+      let isAdminUser = false;
       try {
         const synced = await syncFirebaseUserProfile(fbUser, user.city, user.ward);
+        isAdminUser = synced.role === 'admin';
         setUser((prev) => ({
           ...prev,
           name: synced.name,
@@ -154,11 +201,16 @@ export default function App() {
           complaintsCount: synced.complaintsCount,
           badgesCount: synced.badgesCount,
         }));
+        if (isAdminUser) {
+          void seedStarterDataToFirestore(fbUser.uid).catch(() => {
+            // Non-blocking starter seed
+          });
+        }
       } catch {
         // ErrorBoundary / logger captures structured error if rules fail
       }
 
-      unsubTickets = subscribeFirestoreTickets(fbUser.uid, (cloudTickets) => {
+      unsubTickets = subscribeFirestoreTickets(fbUser.uid, isAdminUser, (cloudTickets) => {
         if (cloudTickets.length === 0) return;
         setTickets((prev) => {
           const byId = new Map<string, CivicTicket>();
@@ -168,16 +220,11 @@ export default function App() {
           return hydrateTicketsWithImages(Array.from(byId.values()));
         });
       });
-
-      unsubPledges = subscribeFirestorePledges((items) => {
-        setPledges(items);
-      });
     });
 
     return () => {
       unsubAuth();
       unsubTickets?.();
-      unsubPledges?.();
     };
   }, []);
 
@@ -478,6 +525,7 @@ export default function App() {
       saveLocalTicket(newTicket);
       if (firebaseUserUid) {
         void createFirestoreTicket(firebaseUserUid, user.city, newTicket);
+        void createFirestoreFeedPost(firebaseUserUid, newPost);
         void updateFirestoreUserProfile(firebaseUserUid, {
           points: user.points + 25,
           complaintsCount: user.complaintsCount + 1,
@@ -601,9 +649,11 @@ export default function App() {
       setTickets((prev) => [newTicket, ...prev]);
       setPosts((prev) => [newAnonPost, ...prev]);
 
-      if (firebaseUserUid) {
-        void createFirestoreTicket(firebaseUserUid, user.city, newTicket);
-      }
+      void createFirestoreAnonymousReport(firebaseUserUid, user.city, newTicket, newAnonPost).catch(
+        () => {
+          // Local storage fallback preserved if offline
+        }
+      );
       safeJsonFetch('/api/tickets', {
         method: 'POST',
         headers: {
@@ -784,6 +834,23 @@ export default function App() {
     [showToast]
   );
 
+  const handleSyncStarterData = useCallback(async () => {
+    if (!firebaseUserUid) {
+      showToast('Please sign in via Continue with Google first to sync Firestore.');
+      return;
+    }
+    try {
+      const { created } = await seedStarterDataToFirestore(firebaseUserUid);
+      showToast(
+        created > 0
+          ? `Synced ${created} records into Firestore (siteConfig, feedPosts, tickets, pledges, jurisdictions).`
+          : 'All starter collections are already synced in Firestore!'
+      );
+    } catch {
+      showToast('Unable to sync starter data. Verify Admin Google sign-in.');
+    }
+  }, [firebaseUserUid, showToast]);
+
   const unreadNotifications = notifications.filter((n) => n.unread).length;
   const resolvedCount = tickets.filter((t) => t.status === 'Resolved').length;
 
@@ -814,6 +881,7 @@ export default function App() {
           firebaseReady={firebaseReady}
           firebaseUserUid={firebaseUserUid}
           pledges={pledges}
+          siteConfig={siteConfig}
           onGoogleSignIn={handleGoogleSignInVoid}
           onAddPledge={handleAddPledge}
           onDeletePledge={handleDeletePledge}
@@ -885,6 +953,8 @@ export default function App() {
           city={user.city}
           user={user}
           tickets={tickets}
+          firebaseConnected={Boolean(firebaseUserUid)}
+          onSyncToFirestore={handleSyncStarterData}
           onUpdateTicketStatus={handleUpdateTicketStatus}
           onNavigate={handleNavigate}
           onShowToast={showToast}

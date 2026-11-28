@@ -13,11 +13,18 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../firebase';
-import { STITCH_ASSETS } from '../data/civicData';
+import {
+  INITIAL_FEED_POSTS,
+  INITIAL_JURISDICTIONS,
+  INITIAL_TICKETS,
+  STITCH_ASSETS,
+} from '../data/civicData';
 import type {
   CityName,
   CivicTicket,
+  FeedPost,
   IssueCategory,
+  Jurisdiction,
   SeverityLevel,
   TicketStatus,
   UserRole,
@@ -35,10 +42,42 @@ export interface CivicPledge {
   createdAtLabel: string;
 }
 
+export interface SiteConfigData {
+  appBrandName: string;
+  tagline: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  resolvedBaseCount: number;
+  aiAccuracyRate: string;
+  triageSpeedLabel: string;
+}
+
+export const DEFAULT_SITE_CONFIG: SiteConfigData = {
+  appBrandName: 'Our App, Our City, Our Responsibility',
+  tagline: 'Our City, Our Responsibility',
+  heroTitle: "We don't just solve problems. We build civilised cities.",
+  heroSubtitle:
+    'Our App, Our City, Our Responsibility empowers citizens to document street hazards, analyze severity with AI, and hold municipal departments accountable—or submit anonymous zero-trace reports directly without logging in.',
+  resolvedBaseCount: 1420,
+  aiAccuracyRate: '98.4%',
+  triageSpeedLabel: '< 3 sec',
+};
+
 const VALID_CITIES: readonly CityName[] = ['Mumbai', 'Pune', 'New Delhi', 'Bengaluru'];
 
 function normalizeCity(city?: string): CityName {
   return VALID_CITIES.includes(city as CityName) ? (city as CityName) : 'Mumbai';
+}
+
+function boundedImageUrl(url?: string): string | undefined {
+  if (!url) return undefined;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed.length > 195000) return undefined;
+  return trimmed;
+}
+
+function sanitizeSafeId(raw: string): string {
+  return raw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128) || `id_${Date.now()}`;
 }
 
 export async function signInWithGoogleCivic(defaultCity: CityName, defaultWard: string) {
@@ -224,24 +263,126 @@ export async function updateFirestoreUserProfile(
   }
 }
 
+export function subscribeFirestoreSiteConfig(
+  onConfig: (config: SiteConfigData) => void
+): Unsubscribe {
+  const q = query(collection(db, 'siteConfig'), where('visibility', '==', 'public'));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      if (snapshot.empty) return;
+      const landingDoc =
+        snapshot.docs.find((d) => d.id === 'landing') || snapshot.docs[0];
+      const d = landingDoc.data();
+      onConfig({
+        appBrandName: String(d.appBrandName || DEFAULT_SITE_CONFIG.appBrandName),
+        tagline: String(d.tagline || DEFAULT_SITE_CONFIG.tagline),
+        heroTitle: String(d.heroTitle || DEFAULT_SITE_CONFIG.heroTitle),
+        heroSubtitle: String(d.heroSubtitle || DEFAULT_SITE_CONFIG.heroSubtitle),
+        resolvedBaseCount: Number(d.resolvedBaseCount ?? DEFAULT_SITE_CONFIG.resolvedBaseCount),
+        aiAccuracyRate: String(d.aiAccuracyRate || DEFAULT_SITE_CONFIG.aiAccuracyRate),
+        triageSpeedLabel: String(d.triageSpeedLabel || DEFAULT_SITE_CONFIG.triageSpeedLabel),
+      });
+    },
+    (error) => {
+      handleFirestoreError(error, OperationType.LIST, 'siteConfig');
+    }
+  );
+}
+
+export function subscribeFirestoreJurisdictions(
+  onJurisdictions: (items: Jurisdiction[]) => void
+): Unsubscribe {
+  const q = query(collection(db, 'jurisdictions'), where('visibility', '==', 'public'));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      if (snapshot.empty) return;
+      const mapped: Jurisdiction[] = snapshot.docs.map((docSnap) => {
+        const d = docSnap.data();
+        const statusRaw = String(d.status || 'verified');
+        const status: Jurisdiction['status'] =
+          statusRaw === 'sos' || statusRaw === 'pending' ? statusRaw : 'verified';
+        return {
+          id: docSnap.id,
+          zoneName: String(d.zoneName || 'Sector 4, City Center'),
+          deskName: String(d.deskName || 'Central Desk'),
+          activeReports: Number(d.activeReports ?? 0),
+          status,
+          icon: String(d.icon || 'location_city'),
+          city: normalizeCity(typeof d.city === 'string' ? d.city : 'Mumbai'),
+        };
+      });
+      onJurisdictions(mapped);
+    },
+    (error) => {
+      handleFirestoreError(error, OperationType.LIST, 'jurisdictions');
+    }
+  );
+}
+
+export function subscribeFirestorePublicFeedPosts(
+  onPosts: (posts: FeedPost[]) => void
+): Unsubscribe {
+  const q = query(collection(db, 'feedPosts'), where('visibility', '==', 'public'));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      if (snapshot.empty) return;
+      const items: FeedPost[] = snapshot.docs.map((docSnap) => {
+        const d = docSnap.data();
+        const isAnon = Boolean(d.anonymous);
+        const category = (d.category as FeedPost['category']) || 'Water';
+        const fallbackImg =
+          category === 'Potholes'
+            ? STITCH_ASSETS.potholePhoto
+            : category === 'Fires'
+              ? STITCH_ASSETS.transformerPhoto
+              : STITCH_ASSETS.waterPipePhoto;
+        return {
+          id: docSnap.id,
+          author: String(d.author || (isAnon ? 'Anonymous Citizen' : 'Citizen')),
+          authorBadge: typeof d.authorBadge === 'string' ? d.authorBadge : undefined,
+          authorRole: typeof d.authorRole === 'string' ? d.authorRole : undefined,
+          anonymous: isAnon,
+          avatarUrl: isAnon ? STITCH_ASSETS.logoShield : STITCH_ASSETS.rahulAvatar,
+          avatarVerifiedIcon: isAnon ? 'shield' : 'verified',
+          ward: typeof d.ward === 'string' ? d.ward : 'Sector 4, City Center',
+          location: String(d.location || 'City Center'),
+          locationUrl: typeof d.locationUrl === 'string' ? d.locationUrl : undefined,
+          timeAgo: String(d.timeAgo || 'Synced'),
+          statusLabel: String(d.statusLabel || (isAnon ? 'Anonymous · AI Routed' : 'AI Verified')),
+          statusTone:
+            d.statusTone === 'secondary' || d.statusTone === 'tertiary'
+              ? d.statusTone
+              : 'primary',
+          category,
+          description: String(d.description || ''),
+          imageUrl: typeof d.imageUrl === 'string' && d.imageUrl ? d.imageUrl : fallbackImg,
+          imageAlt: `${category} hazard reported at ${String(d.location || 'City Center')}`,
+          aiOverlayIcon: isAnon ? 'verified_user' : 'auto_awesome',
+          aiOverlayText: String(d.aiOverlayText || 'Synced via Firebase'),
+          pinLabel: String(d.pinLabel || d.location || 'City Center'),
+          upvotes: Number(d.upvotes ?? 1),
+          liked: false,
+          comments: [],
+          departmentLabel: String(d.departmentLabel || 'Assigned: Municipal Operations'),
+          departmentIcon: isAnon ? 'shield_person' : 'bolt',
+        };
+      });
+      onPosts(items);
+    },
+    (error) => {
+      handleFirestoreError(error, OperationType.LIST, 'feedPosts');
+    }
+  );
+}
+
 export function subscribeFirestoreTickets(
-  uid: string,
+  uid: string | null,
+  isAdmin: boolean,
   onTickets: (tickets: CivicTicket[]) => void
 ): Unsubscribe {
-  const publicQuery = query(collection(db, 'tickets'), where('visibility', '==', 'public'));
-  const ownQuery = query(collection(db, 'tickets'), where('ownerId', '==', uid));
-
-  let publicList: CivicTicket[] = [];
-  let ownList: CivicTicket[] = [];
-
-  const emitMerged = () => {
-    const byId = new Map<string, CivicTicket>();
-    for (const t of [...ownList, ...publicList]) {
-      byId.set(t.id, t);
-    }
-    onTickets(Array.from(byId.values()));
-  };
-
   const mapDoc = (id: string, d: Record<string, unknown>): CivicTicket => ({
     id,
     ticketCode: String(d.ticketCode || 'OC-8100'),
@@ -249,6 +390,9 @@ export function subscribeFirestoreTickets(
     subtitle: String(d.subtitle || 'Sector 4, City Center'),
     category: (d.category as IssueCategory) || 'Water',
     ward: String(d.ward || 'Ward 1'),
+    location: typeof d.location === 'string' ? d.location : undefined,
+    locationUrl: typeof d.locationUrl === 'string' ? d.locationUrl : undefined,
+    imageUrl: typeof d.imageUrl === 'string' ? d.imageUrl : undefined,
     distance: String(d.distance || '0.4 km'),
     department: String(d.department || 'Municipal Operations'),
     dateLabel: String(d.dateLabel || 'Synced'),
@@ -261,6 +405,43 @@ export function subscribeFirestoreTickets(
     progressPercent: Number(d.progressPercent ?? 25),
     anonymous: Boolean(d.anonymous),
   });
+
+  if (uid && isAdmin) {
+    return onSnapshot(
+      collection(db, 'tickets'),
+      (snapshot) => {
+        onTickets(snapshot.docs.map((docSnap) => mapDoc(docSnap.id, docSnap.data())));
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'tickets');
+      }
+    );
+  }
+
+  const publicQuery = query(collection(db, 'tickets'), where('visibility', '==', 'public'));
+  if (!uid) {
+    return onSnapshot(
+      publicQuery,
+      (snapshot) => {
+        onTickets(snapshot.docs.map((docSnap) => mapDoc(docSnap.id, docSnap.data())));
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'tickets');
+      }
+    );
+  }
+
+  const ownQuery = query(collection(db, 'tickets'), where('ownerId', '==', uid));
+  let publicList: CivicTicket[] = [];
+  let ownList: CivicTicket[] = [];
+
+  const emitMerged = () => {
+    const byId = new Map<string, CivicTicket>();
+    for (const t of [...ownList, ...publicList]) {
+      byId.set(t.id, t);
+    }
+    onTickets(Array.from(byId.values()));
+  };
 
   const unsubPublic = onSnapshot(
     publicQuery,
@@ -295,8 +476,9 @@ export async function createFirestoreTicket(
   city: CityName,
   ticket: CivicTicket
 ): Promise<void> {
-  const safeId = ticket.id.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+  const safeId = sanitizeSafeId(ticket.id);
   const path = `tickets/${safeId}`;
+  const safeImg = boundedImageUrl(ticket.imageUrl);
   try {
     await setDoc(doc(db, 'tickets', safeId), {
       ownerId: uid,
@@ -306,6 +488,9 @@ export async function createFirestoreTicket(
       category: ticket.category,
       city: normalizeCity(city),
       ward: ticket.ward.slice(0, 100),
+      ...(ticket.location ? { location: ticket.location.slice(0, 200) } : {}),
+      ...(ticket.locationUrl ? { locationUrl: ticket.locationUrl.slice(0, 500) } : {}),
+      ...(safeImg ? { imageUrl: safeImg } : {}),
       distance: (ticket.distance || '0.4 km').slice(0, 32),
       department: ticket.department.slice(0, 80),
       dateLabel: (ticket.dateLabel || 'Just now').slice(0, 32),
@@ -325,11 +510,117 @@ export async function createFirestoreTicket(
   }
 }
 
+export async function createFirestoreFeedPost(uid: string, post: FeedPost): Promise<void> {
+  const safeId = sanitizeSafeId(post.id);
+  const path = `feedPosts/${safeId}`;
+  const safeImg = boundedImageUrl(post.imageUrl);
+  try {
+    await setDoc(doc(db, 'feedPosts', safeId), {
+      ownerId: uid,
+      author: (post.author || 'Citizen').slice(0, 80),
+      ...(post.authorBadge ? { authorBadge: post.authorBadge.slice(0, 32) } : {}),
+      ...(post.authorRole ? { authorRole: post.authorRole.slice(0, 60) } : {}),
+      anonymous: Boolean(post.anonymous),
+      ward: (post.ward || 'Sector 4, City Center').slice(0, 100),
+      location: (post.location || 'City Center').slice(0, 200),
+      ...(post.locationUrl ? { locationUrl: post.locationUrl.slice(0, 500) } : {}),
+      timeAgo: (post.timeAgo || 'Just now').slice(0, 40),
+      statusLabel: (post.statusLabel || 'AI Verified').slice(0, 60),
+      statusTone:
+        post.statusTone === 'secondary' || post.statusTone === 'tertiary'
+          ? post.statusTone
+          : 'primary',
+      category: post.category,
+      description: (post.description || 'Civic hazard report').slice(0, 600),
+      ...(safeImg ? { imageUrl: safeImg } : {}),
+      ...(post.aiOverlayText ? { aiOverlayText: post.aiOverlayText.slice(0, 120) } : {}),
+      ...(post.pinLabel ? { pinLabel: post.pinLabel.slice(0, 140) } : {}),
+      ...(post.departmentLabel ? { departmentLabel: post.departmentLabel.slice(0, 100) } : {}),
+      upvotes: Math.max(0, Math.round(post.upvotes || 1)),
+      visibility: 'public',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function createFirestoreAnonymousReport(
+  uid: string | null,
+  city: CityName,
+  ticket: CivicTicket,
+  post: FeedPost
+): Promise<void> {
+  const effectiveOwner = uid || 'guest';
+  const safeTicketId = sanitizeSafeId(ticket.id);
+  const safePostId = sanitizeSafeId(post.id);
+  const safeImg = boundedImageUrl(ticket.imageUrl || post.imageUrl);
+
+  try {
+    await setDoc(doc(db, 'tickets', safeTicketId), {
+      ownerId: effectiveOwner,
+      ticketCode: ticket.ticketCode.slice(0, 24),
+      title: ticket.title.slice(0, 140),
+      subtitle: ticket.subtitle.slice(0, 200),
+      category: ticket.category,
+      city: normalizeCity(city),
+      ward: (ticket.ward || 'Ward 1').slice(0, 100),
+      ...(ticket.location ? { location: ticket.location.slice(0, 200) } : {}),
+      ...(ticket.locationUrl ? { locationUrl: ticket.locationUrl.slice(0, 500) } : {}),
+      ...(safeImg ? { imageUrl: safeImg } : {}),
+      distance: (ticket.distance || 'Fuzzy 1km').slice(0, 32),
+      department: ticket.department.slice(0, 80),
+      dateLabel: (ticket.dateLabel || 'Just now').slice(0, 32),
+      aiConfidence: Math.min(100, Math.max(0, Math.round(ticket.aiConfidence))),
+      citizenId: 'Anonymous',
+      assignee: (ticket.assignee || 'Riya').slice(0, 64),
+      status: 'Submitted',
+      severity: ticket.severity,
+      progressPercent: 25,
+      anonymous: true,
+      visibility: 'private',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `tickets/${safeTicketId}`);
+  }
+
+  try {
+    await setDoc(doc(db, 'feedPosts', safePostId), {
+      ownerId: effectiveOwner,
+      author: 'Anonymous Citizen',
+      authorBadge: 'Zero-Trace',
+      authorRole: 'Anonymous Report',
+      anonymous: true,
+      ward: (post.ward || 'Ward 1').slice(0, 100),
+      location: (post.location || 'City Center').slice(0, 200),
+      ...(post.locationUrl ? { locationUrl: post.locationUrl.slice(0, 500) } : {}),
+      timeAgo: 'Just now',
+      statusLabel: (post.statusLabel || 'Anonymous · AI Routed').slice(0, 60),
+      statusTone: 'secondary',
+      category: post.category,
+      description: (post.description || 'Anonymous civic hazard report').slice(0, 600),
+      ...(safeImg ? { imageUrl: safeImg } : {}),
+      ...(post.aiOverlayText ? { aiOverlayText: post.aiOverlayText.slice(0, 120) } : {}),
+      ...(post.pinLabel ? { pinLabel: post.pinLabel.slice(0, 140) } : {}),
+      ...(post.departmentLabel ? { departmentLabel: post.departmentLabel.slice(0, 100) } : {}),
+      upvotes: 1,
+      visibility: 'public',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `feedPosts/${safePostId}`);
+  }
+}
+
 export async function updateFirestoreTicketStatus(
   ticketId: string,
   status: TicketStatus
 ): Promise<void> {
-  const safeId = ticketId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+  const safeId = sanitizeSafeId(ticketId);
   const path = `tickets/${safeId}`;
   const progressPercent =
     status === 'Resolved' ? 100 : status === 'In Progress' || status === 'Dispatched' ? 75 : 25;
@@ -403,11 +694,164 @@ export async function createFirestorePledge(payload: {
 }
 
 export async function deleteFirestorePledge(pledgeId: string): Promise<void> {
-  const safeId = pledgeId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+  const safeId = sanitizeSafeId(pledgeId);
   const path = `pledges/${safeId}`;
   try {
     await deleteDoc(doc(db, 'pledges', safeId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
+}
+
+export async function seedStarterDataToFirestore(adminUid: string): Promise<{ created: number }> {
+  let created = 0;
+
+  // 1. Seed siteConfig/landing if missing
+  const configRef = doc(db, 'siteConfig', 'landing');
+  const configSnap = await getDoc(configRef).catch(() => null);
+  if (!configSnap || !configSnap.exists()) {
+    await setDoc(configRef, {
+      ...DEFAULT_SITE_CONFIG,
+      visibility: 'public',
+      updatedAt: serverTimestamp(),
+    });
+    created += 1;
+  }
+
+  // 2. Seed initial jurisdictions if missing
+  for (const jur of INITIAL_JURISDICTIONS) {
+    const jurId = sanitizeSafeId(jur.id);
+    const jurRef = doc(db, 'jurisdictions', jurId);
+    const snap = await getDoc(jurRef).catch(() => null);
+    if (!snap || !snap.exists()) {
+      await setDoc(jurRef, {
+        zoneName: jur.zoneName,
+        deskName: jur.deskName,
+        activeReports: jur.activeReports,
+        status: jur.status,
+        icon: jur.icon,
+        city: jur.city,
+        visibility: 'public',
+        updatedAt: serverTimestamp(),
+      });
+      created += 1;
+    }
+  }
+
+  // 3. Seed initial feedPosts if missing
+  for (const post of INITIAL_FEED_POSTS) {
+    const postId = sanitizeSafeId(post.id);
+    const postRef = doc(db, 'feedPosts', postId);
+    const snap = await getDoc(postRef).catch(() => null);
+    if (!snap || !snap.exists()) {
+      const safeImg = boundedImageUrl(post.imageUrl);
+      const safeTone: 'primary' | 'secondary' | 'tertiary' =
+        post.statusTone === 'secondary' || post.statusTone === 'tertiary'
+          ? post.statusTone
+          : 'primary';
+      await setDoc(postRef, {
+        ownerId: adminUid,
+        author: post.author.slice(0, 80),
+        ...(post.authorBadge ? { authorBadge: post.authorBadge.slice(0, 32) } : {}),
+        ...(post.authorRole ? { authorRole: post.authorRole.slice(0, 60) } : {}),
+        anonymous: Boolean(post.anonymous),
+        ward: (post.ward || 'Sector 4, City Center').slice(0, 100),
+        location: post.location.slice(0, 200),
+        ...(post.locationUrl ? { locationUrl: post.locationUrl.slice(0, 500) } : {}),
+        timeAgo: post.timeAgo.slice(0, 40),
+        statusLabel: post.statusLabel.slice(0, 60),
+        statusTone: safeTone,
+        category: post.category,
+        description: post.description.slice(0, 600),
+        ...(safeImg ? { imageUrl: safeImg } : {}),
+        ...(post.aiOverlayText ? { aiOverlayText: post.aiOverlayText.slice(0, 120) } : {}),
+        ...(post.pinLabel ? { pinLabel: post.pinLabel.slice(0, 140) } : {}),
+        ...(post.departmentLabel ? { departmentLabel: post.departmentLabel.slice(0, 100) } : {}),
+        upvotes: post.upvotes,
+        visibility: 'public',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      created += 1;
+    }
+  }
+
+  // 4. Seed initial tickets if missing
+  for (const ticket of INITIAL_TICKETS) {
+    const ticketId = sanitizeSafeId(ticket.id);
+    const ticketRef = doc(db, 'tickets', ticketId);
+    const snap = await getDoc(ticketRef).catch(() => null);
+    if (!snap || !snap.exists()) {
+      const safeImg = boundedImageUrl(ticket.imageUrl);
+      await setDoc(ticketRef, {
+        ownerId: adminUid,
+        ticketCode: ticket.ticketCode.slice(0, 24),
+        title: ticket.title.slice(0, 140),
+        subtitle: ticket.subtitle.slice(0, 200),
+        category: ticket.category,
+        city: 'Mumbai',
+        ward: ticket.ward.slice(0, 100),
+        ...(ticket.location ? { location: ticket.location.slice(0, 200) } : {}),
+        ...(ticket.locationUrl ? { locationUrl: ticket.locationUrl.slice(0, 500) } : {}),
+        ...(safeImg ? { imageUrl: safeImg } : {}),
+        distance: ticket.distance.slice(0, 32),
+        department: ticket.department.slice(0, 80),
+        dateLabel: ticket.dateLabel.slice(0, 32),
+        aiConfidence: ticket.aiConfidence,
+        citizenId: ticket.citizenId.slice(0, 32),
+        assignee: ticket.assignee.slice(0, 64),
+        status: 'Submitted',
+        severity: ticket.severity,
+        progressPercent: ticket.progressPercent ?? 25,
+        anonymous: Boolean(ticket.anonymous),
+        visibility: ticket.anonymous ? 'private' : 'public',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      created += 1;
+    }
+  }
+
+  // 5. Seed starter "Our City, Our Responsibility" pledges if missing
+  const starterPledges = [
+    {
+      id: 'plg-seed-1',
+      authorName: 'Rahul Sharma',
+      citizenId: '#4092',
+      city: 'Mumbai',
+      ward: 'Sector 4, City Center',
+      pledgeTitle: 'Zero Waste Storm Drains',
+      commitment: 'Keep Sector 4 catch basins free of plastic packaging and report blockages early.',
+    },
+    {
+      id: 'plg-seed-2',
+      authorName: 'Priya Nair',
+      citizenId: '#3180',
+      city: 'Mumbai',
+      ward: 'Ward 1 · Main Street',
+      pledgeTitle: 'Water Leak Quick Watch',
+      commitment: 'Report pressurized pipe leaks within 10 minutes with a GPS pin and photo.',
+    },
+  ];
+  for (const plg of starterPledges) {
+    const plgRef = doc(db, 'pledges', plg.id);
+    const snap = await getDoc(plgRef).catch(() => null);
+    if (!snap || !snap.exists()) {
+      await setDoc(plgRef, {
+        ownerId: adminUid,
+        authorName: plg.authorName,
+        citizenId: plg.citizenId,
+        city: plg.city,
+        ward: plg.ward,
+        pledgeTitle: plg.pledgeTitle,
+        commitment: plg.commitment,
+        visibility: 'public',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      created += 1;
+    }
+  }
+
+  return { created };
 }

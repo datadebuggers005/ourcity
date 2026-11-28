@@ -52,6 +52,16 @@ service cloud.firestore {
       ];
     }
 
+    function isValidFeedCategory(category) {
+      return category is string && category in [
+        'Water',
+        'Potholes',
+        'Fires',
+        'Lighting',
+        'Waste'
+      ];
+    }
+
     function isValidTicketStatus(status) {
       return status is string && status in [
         'Submitted',
@@ -141,6 +151,9 @@ service cloud.firestore {
         'category',
         'city',
         'ward',
+        'location',
+        'locationUrl',
+        'imageUrl',
         'distance',
         'department',
         'dateLabel',
@@ -162,6 +175,9 @@ service cloud.firestore {
       isValidTicketCategory(data.category) &&
       isValidCity(data.city) &&
       data.ward is string && data.ward.size() >= 2 && data.ward.size() <= 100 &&
+      (!('location' in data) || (data.location is string && data.location.size() <= 200)) &&
+      (!('locationUrl' in data) || (data.locationUrl is string && data.locationUrl.size() <= 500)) &&
+      (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 200000)) &&
       (!('distance' in data) || (data.distance is string && data.distance.size() <= 32)) &&
       data.department is string && data.department.size() >= 2 && data.department.size() <= 80 &&
       (!('dateLabel' in data) || (data.dateLabel is string && data.dateLabel.size() <= 32)) &&
@@ -173,6 +189,68 @@ service cloud.firestore {
       data.progressPercent is number && data.progressPercent >= 0 && data.progressPercent <= 100 &&
       data.anonymous is bool &&
       data.visibility is string && data.visibility in ['public', 'private'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidFeedPost(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'author',
+        'anonymous',
+        'ward',
+        'location',
+        'statusLabel',
+        'statusTone',
+        'category',
+        'description',
+        'upvotes',
+        'visibility',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId',
+        'author',
+        'authorBadge',
+        'authorRole',
+        'anonymous',
+        'ward',
+        'location',
+        'locationUrl',
+        'timeAgo',
+        'statusLabel',
+        'statusTone',
+        'category',
+        'description',
+        'imageUrl',
+        'aiOverlayText',
+        'pinLabel',
+        'departmentLabel',
+        'upvotes',
+        'visibility',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.ownerId is string && isValidId(data.ownerId) &&
+      data.author is string && data.author.size() >= 1 && data.author.size() <= 80 &&
+      (!('authorBadge' in data) || (data.authorBadge is string && data.authorBadge.size() <= 32)) &&
+      (!('authorRole' in data) || (data.authorRole is string && data.authorRole.size() <= 60)) &&
+      data.anonymous is bool &&
+      data.ward is string && data.ward.size() >= 2 && data.ward.size() <= 100 &&
+      data.location is string && data.location.size() >= 2 && data.location.size() <= 200 &&
+      (!('locationUrl' in data) || (data.locationUrl is string && data.locationUrl.size() <= 500)) &&
+      (!('timeAgo' in data) || (data.timeAgo is string && data.timeAgo.size() <= 40)) &&
+      data.statusLabel is string && data.statusLabel.size() >= 2 && data.statusLabel.size() <= 60 &&
+      data.statusTone is string && data.statusTone in ['primary', 'secondary', 'tertiary'] &&
+      isValidFeedCategory(data.category) &&
+      data.description is string && data.description.size() >= 5 && data.description.size() <= 600 &&
+      (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 200000)) &&
+      (!('aiOverlayText' in data) || (data.aiOverlayText is string && data.aiOverlayText.size() <= 120)) &&
+      (!('pinLabel' in data) || (data.pinLabel is string && data.pinLabel.size() <= 140)) &&
+      (!('departmentLabel' in data) || (data.departmentLabel is string && data.departmentLabel.size() <= 100)) &&
+      data.upvotes is number && data.upvotes >= 0 && data.upvotes <= 1000000 &&
+      data.visibility == 'public' &&
       data.createdAt is timestamp &&
       data.updatedAt is timestamp;
     }
@@ -211,6 +289,71 @@ service cloud.firestore {
       data.commitment is string && data.commitment.size() >= 5 && data.commitment.size() <= 240 &&
       data.visibility == 'public' &&
       data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll([
+        'appBrandName',
+        'tagline',
+        'heroTitle',
+        'heroSubtitle',
+        'resolvedBaseCount',
+        'aiAccuracyRate',
+        'triageSpeedLabel',
+        'visibility',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'appBrandName',
+        'tagline',
+        'heroTitle',
+        'heroSubtitle',
+        'resolvedBaseCount',
+        'aiAccuracyRate',
+        'triageSpeedLabel',
+        'visibility',
+        'updatedAt'
+      ]) &&
+      data.appBrandName is string && data.appBrandName.size() >= 3 && data.appBrandName.size() <= 100 &&
+      data.tagline is string && data.tagline.size() >= 3 && data.tagline.size() <= 120 &&
+      data.heroTitle is string && data.heroTitle.size() >= 5 && data.heroTitle.size() <= 180 &&
+      data.heroSubtitle is string && data.heroSubtitle.size() >= 10 && data.heroSubtitle.size() <= 400 &&
+      data.resolvedBaseCount is number && data.resolvedBaseCount >= 0 && data.resolvedBaseCount <= 10000000 &&
+      data.aiAccuracyRate is string && data.aiAccuracyRate.size() >= 2 && data.aiAccuracyRate.size() <= 24 &&
+      data.triageSpeedLabel is string && data.triageSpeedLabel.size() >= 2 && data.triageSpeedLabel.size() <= 24 &&
+      data.visibility == 'public' &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidJurisdiction(data) {
+      return data.keys().hasAll([
+        'zoneName',
+        'deskName',
+        'activeReports',
+        'status',
+        'icon',
+        'city',
+        'visibility',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'zoneName',
+        'deskName',
+        'activeReports',
+        'status',
+        'icon',
+        'city',
+        'visibility',
+        'updatedAt'
+      ]) &&
+      data.zoneName is string && data.zoneName.size() >= 2 && data.zoneName.size() <= 100 &&
+      data.deskName is string && data.deskName.size() >= 2 && data.deskName.size() <= 80 &&
+      data.activeReports is number && data.activeReports >= 0 && data.activeReports <= 1000000 &&
+      data.status is string && data.status in ['verified', 'sos', 'pending'] &&
+      data.icon is string && data.icon.size() >= 2 && data.icon.size() <= 40 &&
+      isValidCity(data.city) &&
+      data.visibility == 'public' &&
       data.updatedAt is timestamp;
     }
 
@@ -273,20 +416,30 @@ service cloud.firestore {
       }
     }
 
-    // Civic tickets collection
+    // Civic tickets collection (public resolved/citizen status + private guest/admin anonymous reports)
     match /tickets/{ticketId} {
-      allow get: if isSignedIn() &&
-        isValidId(ticketId) &&
-        (existing().visibility == 'public' || existing().ownerId == request.auth.uid || isAdmin());
-      allow list: if isSignedIn() &&
-        (existing().visibility == 'public' || existing().ownerId == request.auth.uid || isBootstrappedAdmin());
-      allow create: if isVerifiedUser() &&
-        isValidId(ticketId) &&
+      allow get: if isValidId(ticketId) && (
+        existing().visibility == 'public' ||
+        (isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin()))
+      );
+      allow list: if existing().visibility == 'public' ||
+        (isSignedIn() && existing().ownerId == request.auth.uid) ||
+        isBootstrappedAdmin();
+      allow create: if isValidId(ticketId) &&
         isValidTicket(incoming()) &&
-        incoming().ownerId == request.auth.uid &&
         incoming().status == 'Submitted' &&
         incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time;
+        incoming().updatedAt == request.time &&
+        (
+          (isVerifiedUser() && incoming().ownerId == request.auth.uid) ||
+          (
+            request.auth == null &&
+            incoming().anonymous == true &&
+            incoming().ownerId == 'guest' &&
+            incoming().citizenId == 'Anonymous' &&
+            incoming().visibility == 'private'
+          )
+        );
       allow update: if isVerifiedUser() &&
         isValidId(ticketId) &&
         isValidTicket(incoming()) &&
@@ -306,13 +459,54 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(ticketId);
     }
 
+    // Public and anonymous city feed posts
+    match /feedPosts/{postId} {
+      allow get: if isValidId(postId) && (
+        existing().visibility == 'public' ||
+        (isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin()))
+      );
+      allow list: if existing().visibility == 'public' ||
+        (isSignedIn() && existing().ownerId == request.auth.uid) ||
+        isBootstrappedAdmin();
+      allow create: if isValidId(postId) &&
+        isValidFeedPost(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          (isVerifiedUser() && incoming().ownerId == request.auth.uid) ||
+          (
+            request.auth == null &&
+            incoming().anonymous == true &&
+            incoming().ownerId == 'guest' &&
+            incoming().author == 'Anonymous Citizen' &&
+            incoming().visibility == 'public'
+          )
+        );
+      allow update: if isVerifiedUser() &&
+        isValidId(postId) &&
+        isValidFeedPost(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['description', 'ward', 'location', 'locationUrl', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(postId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
     // Our City, Our Responsibility pledges
     match /pledges/{pledgeId} {
-      allow get: if isSignedIn() &&
-        isValidId(pledgeId) &&
-        (existing().visibility == 'public' || existing().ownerId == request.auth.uid || isAdmin());
-      allow list: if isSignedIn() &&
-        (existing().visibility == 'public' || existing().ownerId == request.auth.uid || isBootstrappedAdmin());
+      allow get: if isValidId(pledgeId) && (
+        existing().visibility == 'public' ||
+        (isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin()))
+      );
+      allow list: if existing().visibility == 'public' ||
+        (isSignedIn() && existing().ownerId == request.auth.uid) ||
+        isBootstrappedAdmin();
       allow create: if isVerifiedUser() &&
         isValidId(pledgeId) &&
         isValidPledge(incoming()) &&
@@ -335,6 +529,28 @@ service cloud.firestore {
       allow delete: if isVerifiedUser() &&
         isValidId(pledgeId) &&
         (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Live-editable site config & landing copy/metrics
+    match /siteConfig/{configId} {
+      allow get: if isValidId(configId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if existing().visibility == 'public' || isBootstrappedAdmin();
+      allow create, update: if isAdmin() &&
+        isValidId(configId) &&
+        isValidSiteConfig(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    // Live-editable city jurisdictions
+    match /jurisdictions/{jurisdictionId} {
+      allow get: if isValidId(jurisdictionId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if existing().visibility == 'public' || isBootstrappedAdmin();
+      allow create, update: if isAdmin() &&
+        isValidId(jurisdictionId) &&
+        isValidJurisdiction(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(jurisdictionId);
     }
 
     // Admin roster (no client self-escalation)
