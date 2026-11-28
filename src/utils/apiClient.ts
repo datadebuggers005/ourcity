@@ -57,6 +57,45 @@ export interface ClientUserRecord {
 
 const USERS_STORAGE_KEY = 'ourcity_static_users_v1';
 const TICKETS_STORAGE_KEY = 'ourcity_static_tickets_v1';
+const AUTH_SESSION_STORAGE_KEY = 'ourcity_auth_session_v1';
+
+export interface StoredAuthSession {
+  user: Omit<ClientUserRecord, 'password'>;
+  token: string;
+}
+
+export function getLocalAuthSession(): StoredAuthSession | null {
+  try {
+    const raw = window.localStorage.getItem(AUTH_SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredAuthSession;
+    if (!parsed?.user || !parsed?.token) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function saveLocalAuthSession(session: StoredAuthSession): void {
+  try {
+    window.localStorage.setItem(AUTH_SESSION_STORAGE_KEY, JSON.stringify(session));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function clearLocalAuthSession(): void {
+  try {
+    window.localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function isValidOfficerToken(token?: string): boolean {
+  const cleaned = (token || '').trim().toUpperCase();
+  return /^(BMC|ADMIN|MCGM|GOV|OC-ADMIN)-[A-Z0-9-]{4,}$/.test(cleaned);
+}
 
 const DEFAULT_DEMO_USER: ClientUserRecord = {
   id: 'usr-demo-4092',
@@ -114,6 +153,12 @@ export function staticRegisterUser(payload: {
   staffToken?: string;
 }) {
   const email = payload.email.trim().toLowerCase();
+  if (payload.role === 'admin' && !isValidOfficerToken(payload.staffToken)) {
+    return {
+      error:
+        'Invalid Municipal Officer ID. Must start with BMC-, MCGM-, GOV-, or ADMIN- (e.g. BMC-ENG-2026-994).',
+    };
+  }
   const users = getLocalUsers();
   if (users.some((u) => u.email.toLowerCase() === email)) {
     return { error: 'An account with this email already exists. Please sign in.' };
@@ -127,7 +172,7 @@ export function staticRegisterUser(payload: {
     role: payload.role,
     city: payload.city,
     ward: payload.ward,
-    citizenId: `#${citizenNum}`,
+    citizenId: payload.role === 'admin' ? `#OFF-${citizenNum}` : `#${citizenNum}`,
     mobilePhone: payload.mobilePhone?.trim() || undefined,
   };
   saveLocalUsers([created, ...users]);

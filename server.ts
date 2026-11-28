@@ -210,8 +210,6 @@ app.get('/api/diagnostics', (_req, res) => {
       users: store.users.length,
       persistedTickets: store.tickets.length,
     },
-    accounts: store.users.map(sanitizePublicUser),
-    persistedTickets: store.tickets.slice(0, 20),
     endpoints: [
       'GET /api/health',
       'GET /api/diagnostics',
@@ -256,9 +254,15 @@ app.post('/api/auth/register', (req, res) => {
     res.status(400).json({ error: 'Password must be at least 6 characters.' });
     return;
   }
-  if (role === 'admin' && !(body.staffToken || '').trim()) {
-    res.status(400).json({ error: 'Municipal Officer ID / Token is required for Staff / Admin.' });
-    return;
+  if (role === 'admin') {
+    const cleanedToken = (body.staffToken || '').trim().toUpperCase();
+    if (!/^(BMC|ADMIN|MCGM|GOV|OC-ADMIN)-[A-Z0-9-]{4,}$/.test(cleanedToken)) {
+      res.status(400).json({
+        error:
+          'Valid Municipal Officer ID required (e.g. BMC-ENG-2026-994 or ADMIN-WARD-01).',
+      });
+      return;
+    }
   }
 
   const store = ensureStore();
@@ -368,6 +372,11 @@ app.post('/api/tickets', (req, res) => {
 });
 
 app.patch('/api/tickets/:id/status', (req, res) => {
+  const session = verifySessionToken(req.headers.authorization);
+  if (!session || session.role !== 'admin') {
+    res.status(403).json({ error: 'Only verified Municipal Admins can update ticket status.' });
+    return;
+  }
   const { id } = req.params;
   const { status } = req.body as { status?: string };
   if (!status) {

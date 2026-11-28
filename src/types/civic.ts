@@ -124,6 +124,8 @@ export interface CivicTicket {
   severity: SeverityLevel;
   progressPercent?: number;
   anonymous?: boolean;
+  imageUrl?: string;
+  imageMeta?: string;
   timeline?: TimelineEvent[];
 }
 

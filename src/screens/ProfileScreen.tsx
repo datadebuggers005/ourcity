@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import type { CivicTicket, NavScreen, UserProfile, UserRole } from '../types/civic';
+import type { CivicTicket, NavScreen, UserProfile } from '../types/civic';
 import { STITCH_ASSETS } from '../data/civicData';
 import { CivicImage } from '../components/CivicImage';
 import { Icon } from '../components/Icon';
+import { ImagePreviewModal } from '../components/ImagePreviewModal';
 
 interface ProfileScreenProps {
   user: UserProfile;
   tickets: CivicTicket[];
   onUpdateProfile: (updates: Partial<UserProfile>) => void;
+  onSignOut: () => void;
   onNavigate: (screen: NavScreen) => void;
   onShowToast: (msg: string) => void;
 }
@@ -64,13 +66,23 @@ export function ProfileScreen({
   user,
   tickets,
   onUpdateProfile,
+  onSignOut,
   onNavigate,
   onShowToast,
 }: ProfileScreenProps) {
   const [editing, setEditing] = useState(false);
   const [draftName, setDraftName] = useState(user.name);
   const [draftWard, setDraftWard] = useState(user.ward);
-  const [draftRole, setDraftRole] = useState<UserRole>(user.role);
+  const [zoomPhoto, setZoomPhoto] = useState<{ src: string; title: string; subtitle?: string } | null>(
+    null
+  );
+
+  const isAdmin = user.role === 'admin';
+  const myTickets = isAdmin
+    ? tickets
+    : tickets.filter(
+        (t) => t.citizenId.includes(user.citizenId) || t.citizenId === 'Anonymous'
+      );
 
   const handleSaveProfile = () => {
     if (!draftName.trim()) {
@@ -80,10 +92,9 @@ export function ProfileScreen({
     onUpdateProfile({
       name: draftName.trim(),
       ward: draftWard.trim() || user.ward,
-      role: draftRole,
     });
     setEditing(false);
-    onShowToast('Citizen profile updated.');
+    onShowToast('Profile updated.');
   };
 
   return (
@@ -109,7 +120,7 @@ export function ProfileScreen({
                   {user.name}
                 </h1>
                 <span className="px-2 py-0.5 rounded-full bg-[#dae2ff] text-[#0e419b] text-[10px] font-bold uppercase whitespace-nowrap">
-                  {user.role === 'admin' ? 'Officer' : 'Verified Citizen'}
+                  {isAdmin ? 'Verified Admin' : 'Verified Citizen'}
                 </span>
               </div>
               <p className="text-[12px] text-[#434652] truncate mt-0.5">
@@ -118,18 +129,27 @@ export function ProfileScreen({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setDraftName(user.name);
-              setDraftWard(user.ward);
-              setDraftRole(user.role);
-              setEditing(true);
-            }}
-            className="w-full @xl:w-auto shrink-0 bg-[#dae2ff] text-[#0e419b] text-[12px] font-semibold px-4 py-2 rounded-full hover:bg-[#b2c5ff] active:scale-95 transition-all cursor-pointer whitespace-nowrap"
-          >
-            Edit Profile
-          </button>
+          <div className="flex flex-col @xl:flex-row items-stretch @xl:items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setDraftName(user.name);
+                setDraftWard(user.ward);
+                setEditing(true);
+              }}
+              className="bg-[#dae2ff] text-[#0e419b] text-[12px] font-semibold px-4 py-2 rounded-full hover:bg-[#b2c5ff] active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+            >
+              Edit Profile
+            </button>
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="bg-[#ffdad6]/75 text-[#93000a] text-[12px] font-semibold px-4 py-2 rounded-full hover:bg-[#ffdad6] active:scale-95 transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5"
+            >
+              <Icon name="logout" className="text-[16px]" />
+              <span>Sign Out</span>
+            </button>
+          </div>
         </div>
 
         {/* Citizen Stat Strip */}
@@ -161,50 +181,66 @@ export function ProfileScreen({
         </div>
       </section>
 
-      {/* Portal Quick Links */}
+      {/* Portal Quick Actions */}
       <section className="grid grid-cols-1 @2xl:grid-cols-3 gap-2.5">
         <button
           type="button"
-          onClick={() => onNavigate('onboarding')}
+          onClick={() => onNavigate('report-issue')}
           className="flex items-center justify-between p-3.5 rounded-2xl bg-[#ffffff] border border-[#eeeef0] hover:border-[#b2c5ff] text-left cursor-pointer"
         >
           <div className="flex items-center gap-2.5">
-            <Icon name="explore" className="text-[20px] text-[#003b95]" />
-            <span className="text-[13px] font-semibold text-[#1a1c1e]">Welcome Tour</span>
+            <Icon name="add_a_photo" className="text-[20px] text-[#003b95]" />
+            <span className="text-[13px] font-semibold text-[#1a1c1e]">File Report &amp; Photo</span>
           </div>
           <Icon name="chevron_right" className="text-[18px] text-[#747783]" />
         </button>
         <button
           type="button"
-          onClick={() => onNavigate('login')}
+          onClick={() => onNavigate('ai-analyzer')}
           className="flex items-center justify-between p-3.5 rounded-2xl bg-[#ffffff] border border-[#eeeef0] hover:border-[#b2c5ff] text-left cursor-pointer"
         >
           <div className="flex items-center gap-2.5">
-            <Icon name="login" className="text-[20px] text-[#004c25]" />
-            <span className="text-[13px] font-semibold text-[#1a1c1e]">Secure Login</span>
+            <Icon name="neurology" className="text-[20px] text-[#004c25]" />
+            <span className="text-[13px] font-semibold text-[#1a1c1e]">AI Photo Analyzer</span>
           </div>
           <Icon name="chevron_right" className="text-[18px] text-[#747783]" />
         </button>
-        <button
-          type="button"
-          onClick={() => onNavigate('register')}
-          className="flex items-center justify-between p-3.5 rounded-2xl bg-[#ffffff] border border-[#eeeef0] hover:border-[#b2c5ff] text-left cursor-pointer"
-        >
-          <div className="flex items-center gap-2.5">
-            <Icon name="person_add" className="text-[20px] text-[#994614]" />
-            <span className="text-[13px] font-semibold text-[#1a1c1e]">Register Account</span>
-          </div>
-          <Icon name="chevron_right" className="text-[18px] text-[#747783]" />
-        </button>
+        {isAdmin ? (
+          <button
+            type="button"
+            onClick={() => onNavigate('admin-console')}
+            className="flex items-center justify-between p-3.5 rounded-2xl bg-[#ffffff] border border-[#eeeef0] hover:border-[#b2c5ff] text-left cursor-pointer"
+          >
+            <div className="flex items-center gap-2.5">
+              <Icon name="admin_panel_settings" className="text-[20px] text-[#994614]" />
+              <span className="text-[13px] font-semibold text-[#1a1c1e]">Admin Console</span>
+            </div>
+            <Icon name="chevron_right" className="text-[18px] text-[#747783]" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onNavigate('status')}
+            className="flex items-center justify-between p-3.5 rounded-2xl bg-[#ffffff] border border-[#eeeef0] hover:border-[#b2c5ff] text-left cursor-pointer"
+          >
+            <div className="flex items-center gap-2.5">
+              <Icon name="fact_check" className="text-[20px] text-[#994614]" />
+              <span className="text-[13px] font-semibold text-[#1a1c1e]">Track My Reports</span>
+            </div>
+            <Icon name="chevron_right" className="text-[18px] text-[#747783]" />
+          </button>
+        )}
       </section>
 
-      {/* 2. Submitted Complaints List */}
+      {/* 2. Submitted Complaints List with Uploaded Photo Thumbnails */}
       <section className="flex flex-col gap-2.5">
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
-            <h2 className="text-[18px] font-semibold text-[#1a1c1e]">Submitted Complaints</h2>
+            <h2 className="text-[18px] font-semibold text-[#1a1c1e]">
+              {isAdmin ? 'All Recent Reports' : 'My Submitted Complaints'}
+            </h2>
             <span className="bg-[#e8e8ea] text-[#434652] text-[11px] font-bold px-2.5 py-0.5 rounded-full tabular-nums">
-              {user.complaintsCount}
+              {myTickets.length}
             </span>
           </div>
           <button
@@ -217,7 +253,7 @@ export function ProfileScreen({
         </div>
 
         <div className="flex flex-col gap-2.5">
-          {tickets.slice(0, 3).map((t) => {
+          {myTickets.slice(0, 3).map((t) => {
             const badgeStyle =
               t.status === 'Resolved'
                 ? 'bg-[#97f7b1] text-[#005229]'
@@ -243,11 +279,34 @@ export function ProfileScreen({
                 onClick={() => onNavigate('status')}
                 className="flex items-start gap-3 bg-[#ffffff] rounded-2xl p-3.5 @2xl:p-4 shadow-sm border border-[#eeeef0] hover:border-[#b2c5ff] cursor-pointer"
               >
-                <div
-                  className={`w-10 h-10 @2xl:w-11 @2xl:h-11 shrink-0 rounded-xl flex items-center justify-center ${iconBox}`}
-                >
-                  <Icon name={iconName} className="text-[20px] @2xl:text-[22px]" />
-                </div>
+                {t.imageUrl ? (
+                  <button
+                    type="button"
+                    aria-label={`Preview photo for ${t.ticketCode}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setZoomPhoto({
+                        src: t.imageUrl!,
+                        title: `${t.ticketCode} · ${t.title}`,
+                        subtitle: t.subtitle,
+                      });
+                    }}
+                    className="w-12 h-12 shrink-0 rounded-xl overflow-hidden border border-[#e2e2e5] cursor-pointer"
+                  >
+                    <CivicImage
+                      src={t.imageUrl}
+                      alt={t.title}
+                      className="w-full h-full object-cover"
+                      fallbackIcon={iconName}
+                    />
+                  </button>
+                ) : (
+                  <div
+                    className={`w-10 h-10 @2xl:w-11 @2xl:h-11 shrink-0 rounded-xl flex items-center justify-center ${iconBox}`}
+                  >
+                    <Icon name={iconName} className="text-[20px] @2xl:text-[22px]" />
+                  </div>
+                )}
                 <div className="flex-1 min-w-0 flex flex-col gap-1">
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
                     <span className="text-[11px] font-mono font-bold text-[#003b95]">
@@ -269,6 +328,19 @@ export function ProfileScreen({
               </article>
             );
           })}
+
+          {myTickets.length === 0 && (
+            <div className="bg-[#ffffff] rounded-2xl p-5 border border-[#eeeef0] text-center space-y-2">
+              <p className="text-[13px] text-[#434652]">No reports submitted from this account yet.</p>
+              <button
+                type="button"
+                onClick={() => onNavigate('report-issue')}
+                className="px-4 py-2 rounded-full bg-[#003b95] text-white text-[12px] font-semibold cursor-pointer"
+              >
+                File a Complaint
+              </button>
+            </div>
+          )}
         </div>
       </section>
 
@@ -386,7 +458,7 @@ export function ProfileScreen({
         </div>
       </div>
 
-      {/* Edit Profile Modal */}
+      {/* Edit Profile Modal (Role Locked) */}
       {editing && (
         <div
           className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-4"
@@ -397,7 +469,7 @@ export function ProfileScreen({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-[18px] font-bold text-[#1a1c1e]">Edit Citizen Profile</h3>
+              <h3 className="text-[18px] font-bold text-[#1a1c1e]">Edit Profile</h3>
               <button
                 type="button"
                 aria-label="Close modal"
@@ -431,19 +503,6 @@ export function ProfileScreen({
                   className="w-full h-11 px-3.5 rounded-xl bg-[#f3f3f6] text-[14px] text-[#1a1c1e] focus:outline-none"
                 />
               </div>
-              <div>
-                <label className="block text-[12px] font-semibold text-[#434652] mb-1">
-                  Portal Role
-                </label>
-                <select
-                  value={draftRole}
-                  onChange={(e) => setDraftRole(e.target.value as UserRole)}
-                  className="w-full h-11 px-3.5 rounded-xl bg-[#f3f3f6] text-[14px] text-[#1a1c1e] focus:outline-none"
-                >
-                  <option value="citizen">Citizen</option>
-                  <option value="admin">Municipal Admin</option>
-                </select>
-              </div>
             </div>
 
             <div className="flex items-center gap-2 pt-1">
@@ -465,6 +524,13 @@ export function ProfileScreen({
           </div>
         </div>
       )}
+
+      <ImagePreviewModal
+        src={zoomPhoto?.src || null}
+        title={zoomPhoto?.title}
+        subtitle={zoomPhoto?.subtitle}
+        onClose={() => setZoomPhoto(null)}
+      />
     </div>
   );
 }

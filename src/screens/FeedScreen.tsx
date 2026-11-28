@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { CityName, FeedPost, NavScreen, PriorityLogItem } from '../types/civic';
 import { CivicImage } from '../components/CivicImage';
 import { Icon } from '../components/Icon';
+import { ImagePreviewModal } from '../components/ImagePreviewModal';
 import { ResponsibilityCharterSection } from '../components/ResponsibilityCharterSection';
 import type { CivicPledge } from '../utils/firebaseCivic';
 
@@ -52,6 +53,9 @@ export function FeedScreen({
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [openCommentsId, setOpenCommentsId] = useState<string | null>(null);
   const [commentDraft, setCommentDraft] = useState('');
+  const [zoomPhoto, setZoomPhoto] = useState<{ src: string; title: string; subtitle?: string } | null>(
+    null
+  );
 
   const filteredPosts = useMemo(() => {
     return posts.filter((post) => {
@@ -368,27 +372,41 @@ export function FeedScreen({
                   {/* Description */}
                   <p className="text-[14px] text-[#1a1c1e] leading-relaxed">{post.description}</p>
 
-                  {/* Visual AI Diagnostic Snapshot */}
-                  <div className="relative w-full h-48 @2xl:h-56 rounded-2xl overflow-hidden bg-[#eeeef0]">
+                  {/* Visual AI Diagnostic Snapshot (Click for Full Preview) */}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setZoomPhoto({
+                        src: post.imageUrl,
+                        title: `${post.author} · ${post.category}`,
+                        subtitle: `${post.location} · ${post.aiOverlayText}`,
+                      })
+                    }
+                    className="relative w-full h-48 @2xl:h-56 rounded-2xl overflow-hidden bg-[#eeeef0] block text-left cursor-pointer group"
+                  >
                     <CivicImage
                       src={post.imageUrl}
                       alt={post.imageAlt}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
                       fallbackIcon="photo_camera"
                       fallbackLabel={post.category}
                     />
                     <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/75 via-black/35 to-transparent pointer-events-none" />
-                    <div className="absolute bottom-2.5 left-2.5 max-w-[calc(100%-20px)] flex items-center gap-1.5 bg-[#2f3133]/90 text-[#f0f0f3] backdrop-blur-md px-2.5 py-1 rounded-full text-[11px] font-semibold">
+                    <div className="absolute bottom-2.5 left-2.5 max-w-[calc(100%-96px)] flex items-center gap-1.5 bg-[#2f3133]/90 text-[#f0f0f3] backdrop-blur-md px-2.5 py-1 rounded-full text-[11px] font-semibold">
                       <Icon name={post.aiOverlayIcon} className="text-[#97f7b1] text-[14px] shrink-0" />
                       <span className="truncate">{post.aiOverlayText}</span>
                     </div>
+                    <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 bg-black/70 text-white text-[10px] font-semibold px-2 py-1 rounded-full">
+                      <Icon name="zoom_in" className="text-[13px]" />
+                      <span>Preview</span>
+                    </span>
                     {post.pinLabel && (
                       <div className="absolute top-2.5 right-2.5 max-w-[170px] bg-[#ffffff]/92 backdrop-blur-sm text-[#1a1c1e] text-[11px] font-semibold px-2.5 py-1 rounded-md flex items-center gap-1 shadow-xs">
                         <Icon name="pin_drop" className="text-[13px] text-[#003b95] shrink-0" />
                         <span className="truncate">{post.pinLabel}</span>
                       </div>
                     )}
-                  </div>
+                  </button>
 
                   {/* Engagement Strip */}
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[13px] font-semibold text-[#434652]">
@@ -487,13 +505,22 @@ export function FeedScreen({
       <ResponsibilityCharterSection
         city={city}
         ward={ward}
+        isAuthenticated
         firebaseReady={firebaseReady}
         firebaseUserUid={firebaseUserUid}
         pledges={pledges}
         onGoogleSignIn={onGoogleSignIn}
         onAddPledge={onAddPledge}
         onDeletePledge={onDeletePledge}
+        onNavigate={onNavigate}
         compact
+      />
+
+      <ImagePreviewModal
+        src={zoomPhoto?.src || null}
+        title={zoomPhoto?.title}
+        subtitle={zoomPhoto?.subtitle}
+        onClose={() => setZoomPhoto(null)}
       />
     </div>
   );

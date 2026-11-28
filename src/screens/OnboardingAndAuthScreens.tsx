@@ -8,10 +8,15 @@ import { safeJsonFetch, staticLoginUser, staticRegisterUser } from '../utils/api
 
 interface OnboardingScreenProps {
   ward: string;
+  isAuthenticated?: boolean;
   onNavigate: (screen: NavScreen) => void;
 }
 
-export function OnboardingScreen({ ward, onNavigate }: OnboardingScreenProps) {
+export function OnboardingScreen({
+  ward,
+  isAuthenticated = false,
+  onNavigate,
+}: OnboardingScreenProps) {
   return (
     <div className="flex flex-col w-full max-w-3xl mx-auto space-y-5 pb-6">
       {/* Top Welcome Card with Connected City Visual */}
@@ -168,32 +173,47 @@ export function OnboardingScreen({ ward, onNavigate }: OnboardingScreenProps) {
 
       {/* Entry CTAs */}
       <div className="flex flex-col items-center gap-2.5 pt-1">
-        <button
-          type="button"
-          onClick={() => onNavigate('feed')}
-          className="w-full h-12 rounded-full bg-[#003b95] hover:bg-[#002768] text-white text-[14px] font-semibold flex items-center justify-center gap-2 shadow-[0_8px_20px_rgba(0,59,149,0.25)] active:scale-[0.98] transition-all cursor-pointer"
-        >
-          <span>Get Started &amp; Join Portal</span>
-          <Icon name="arrow_forward" className="text-[20px]" />
-        </button>
+        {isAuthenticated ? (
+          <>
+            <button
+              type="button"
+              onClick={() => onNavigate('feed')}
+              className="w-full h-12 rounded-full bg-[#003b95] hover:bg-[#002768] text-white text-[14px] font-semibold flex items-center justify-center gap-2 shadow-[0_8px_20px_rgba(0,59,149,0.25)] active:scale-[0.98] transition-all cursor-pointer"
+            >
+              <span>Open Citizen Feed</span>
+              <Icon name="arrow_forward" className="text-[20px]" />
+            </button>
 
-        <button
-          type="button"
-          onClick={() => onNavigate('live-map')}
-          className="w-full h-12 rounded-full bg-[#ffffff] hover:bg-[#eeeef0] text-[#003b95] text-[14px] font-semibold flex items-center justify-center gap-2 shadow-sm border border-[#e2e2e5] active:scale-[0.98] transition-all cursor-pointer"
-        >
-          <Icon name="map" className="text-[20px]" />
-          <span>Explore Public Incident Map</span>
-        </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('live-map')}
+              className="w-full h-12 rounded-full bg-[#ffffff] hover:bg-[#eeeef0] text-[#003b95] text-[14px] font-semibold flex items-center justify-center gap-2 shadow-sm border border-[#e2e2e5] active:scale-[0.98] transition-all cursor-pointer"
+            >
+              <Icon name="map" className="text-[20px]" />
+              <span>Explore Incident Map</span>
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={() => onNavigate('register')}
+              className="w-full h-12 rounded-full bg-[#003b95] hover:bg-[#002768] text-white text-[14px] font-semibold flex items-center justify-center gap-2 shadow-[0_8px_20px_rgba(0,59,149,0.25)] active:scale-[0.98] transition-all cursor-pointer"
+            >
+              <span>Create Free Account</span>
+              <Icon name="arrow_forward" className="text-[20px]" />
+            </button>
 
-        <button
-          type="button"
-          onClick={() => onNavigate('admin-console')}
-          className="mt-1 text-[12px] font-semibold text-[#434652] hover:text-[#003b95] flex items-center gap-1.5 py-1 transition-colors cursor-pointer"
-        >
-          <Icon name="admin_panel_settings" className="text-[16px]" />
-          <span>Admin &amp; Authority Console Sign In</span>
-        </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('login')}
+              className="w-full h-12 rounded-full bg-[#ffffff] hover:bg-[#eeeef0] text-[#003b95] text-[14px] font-semibold flex items-center justify-center gap-2 shadow-sm border border-[#e2e2e5] active:scale-[0.98] transition-all cursor-pointer"
+            >
+              <Icon name="login" className="text-[20px]" />
+              <span>Sign In (Citizen or Admin)</span>
+            </button>
+          </>
+        )}
       </div>
     </div>
   );
@@ -211,7 +231,7 @@ interface AuthUserPayload {
 interface LoginScreenProps {
   onNavigate: (screen: NavScreen) => void;
   onAuthSuccess: (user: AuthUserPayload, token: string) => void;
-  onGoogleSignIn: () => Promise<void>;
+  onGoogleSignIn: () => Promise<UserRole | null>;
   onShowToast: (msg: string) => void;
 }
 
@@ -221,6 +241,7 @@ export function LoginScreen({
   onGoogleSignIn,
   onShowToast,
 }: LoginScreenProps) {
+  const [loginTab, setLoginTab] = useState<'citizen' | 'admin'>('citizen');
   const [fullName, setFullName] = useState('Rahul Sharma');
   const [email, setEmail] = useState('rahul@ourcity.org');
   const [password, setPassword] = useState('SuperSecret2025#');
@@ -276,7 +297,11 @@ export function LoginScreen({
         },
         signedInToken
       );
-      onShowToast(`Signed in as ${signedInUser.name} (${signedInUser.citizenId}).`);
+      if (loginTab === 'admin' && signedInUser.role !== 'admin') {
+        onShowToast('Signed in as Citizen. Admin console requires an Admin Officer account.');
+      } else {
+        onShowToast(`Signed in as ${signedInUser.name} (${signedInUser.citizenId}).`);
+      }
       onNavigate(signedInUser.role === 'admin' ? 'admin-console' : 'feed');
     } finally {
       setSubmitting(false);
@@ -305,9 +330,58 @@ export function LoginScreen({
       <div className="flex items-center gap-2 bg-[#f3f3f6] px-4 py-2 rounded-full mx-auto shadow-xs">
         <Icon name="security" filled className="text-[#003b95] text-[18px]" />
         <span className="text-[11px] font-bold text-[#434652] tracking-wider uppercase">
-          Authorized Civic Portal · 256-bit Encrypted
+          Login Required · Citizen &amp; Admin Access
         </span>
       </div>
+
+      {/* Citizen vs Admin Sign-In Tabs */}
+      <div className="grid grid-cols-2 p-1 bg-[#e8e8ea] rounded-full">
+        <button
+          type="button"
+          onClick={() => {
+            setLoginTab('citizen');
+            setErrorMsg(null);
+          }}
+          className={`py-2 rounded-full text-[12px] font-semibold transition-all cursor-pointer ${
+            loginTab === 'citizen'
+              ? 'bg-[#ffffff] text-[#003b95] shadow-xs'
+              : 'text-[#434652] hover:text-[#1a1c1e]'
+          }`}
+        >
+          Citizen Sign In
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setLoginTab('admin');
+            setFullName('');
+            setEmail('');
+            setPassword('');
+            setErrorMsg(null);
+          }}
+          className={`py-2 rounded-full text-[12px] font-semibold transition-all cursor-pointer ${
+            loginTab === 'admin'
+              ? 'bg-[#ffffff] text-[#002768] shadow-xs'
+              : 'text-[#434652] hover:text-[#1a1c1e]'
+          }`}
+        >
+          Admin Reports Login
+        </button>
+      </div>
+
+      {loginTab === 'admin' && (
+        <div className="bg-[#dae2ff]/45 border border-[#b2c5ff] rounded-2xl p-3.5 text-[12px] text-[#002768] space-y-1">
+          <p className="font-bold flex items-center gap-1.5">
+            <Icon name="admin_panel_settings" className="text-[16px]" />
+            <span>Restricted Admin Access</span>
+          </p>
+          <p className="leading-relaxed">
+            Use <strong>Continue with Google</strong> with your authorized admin account
+            (<strong>data.debuggers005@gmail.com</strong>), or register an Officer account with a
+            valid Municipal Officer ID.
+          </p>
+        </div>
+      )}
 
       <div className="bg-[#ffffff] rounded-2xl p-5 shadow-sm border border-[#eeeef0] flex flex-col gap-4">
         <div className="flex flex-col gap-1">
@@ -482,8 +556,10 @@ export function LoginScreen({
         <button
           type="button"
           onClick={() => {
-            void onGoogleSignIn().then(() => {
-              if (auth.currentUser) onNavigate('feed');
+            void onGoogleSignIn().then((signedRole) => {
+              if (auth.currentUser && signedRole) {
+                onNavigate(signedRole === 'admin' ? 'admin-console' : 'feed');
+              }
             });
           }}
           className="w-full h-11 bg-[#ffffff] hover:bg-[#f3f3f6] border border-[#e2e2e5] rounded-full flex items-center justify-center gap-2 text-[#1a1c1e] text-[13px] font-semibold cursor-pointer"
@@ -531,7 +607,7 @@ export function LoginScreen({
 interface RegisterScreenProps {
   onNavigate: (screen: NavScreen) => void;
   onAuthSuccess: (user: AuthUserPayload, token: string) => void;
-  onGoogleSignIn: () => Promise<void>;
+  onGoogleSignIn: () => Promise<UserRole | null>;
   onShowToast: (msg: string) => void;
 }
 
@@ -843,6 +919,9 @@ export function RegisterScreen({
                   className="w-full h-11 pl-10 pr-3.5 text-[13px] bg-[#ffdbcb]/25 border border-[#ffb691] rounded-xl focus:bg-[#ffffff] focus:border-[#994614] focus:outline-none"
                 />
               </div>
+              <p className="text-[11px] text-[#747783] mt-1">
+                Authorized prefixes: BMC-, MCGM-, GOV-, or ADMIN- (e.g. BMC-ENG-2026-994)
+              </p>
             </div>
           )}
 
@@ -1002,8 +1081,10 @@ export function RegisterScreen({
           <button
             type="button"
             onClick={() => {
-              void onGoogleSignIn().then(() => {
-                if (auth.currentUser) onNavigate('feed');
+              void onGoogleSignIn().then((signedRole) => {
+                if (auth.currentUser && signedRole) {
+                  onNavigate(signedRole === 'admin' ? 'admin-console' : 'feed');
+                }
               });
             }}
             className="w-full h-11 bg-[#ffffff] hover:bg-[#f3f3f6] border border-[#e2e2e5] rounded-xl flex items-center justify-center gap-2 text-[#1a1c1e] text-[13px] font-semibold cursor-pointer"

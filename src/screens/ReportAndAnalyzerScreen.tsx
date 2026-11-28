@@ -8,7 +8,9 @@ import type {
 import { STITCH_ASSETS } from '../data/civicData';
 import { CivicImage } from '../components/CivicImage';
 import { Icon } from '../components/Icon';
+import { ImagePreviewModal } from '../components/ImagePreviewModal';
 import { buildStaticFallbackAnalysis, safeJsonFetch } from '../utils/apiClient';
+import { compressImageFile } from '../utils/imageHelper';
 
 interface ReportAndAnalyzerScreenProps {
   initialMode: 'report-issue' | 'ai-analyzer';
@@ -21,6 +23,7 @@ interface ReportAndAnalyzerScreenProps {
     description: string;
     aiConfidence: number;
     imageUrl?: string;
+    imageMeta?: string;
     department?: string;
   }) => void;
   onShowToast: (msg: string) => void;
@@ -62,12 +65,20 @@ export function ReportAndAnalyzerScreen({
     initialMode === 'ai-analyzer' ? 'analyzer' : 'report'
   );
 
+  // Lightbox Zoom Preview State
+  const [zoomPreview, setZoomPreview] = useState<{
+    src: string;
+    title: string;
+    subtitle?: string;
+  } | null>(null);
+
   // AI Photo Analyzer State
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [analyzerCategory, setAnalyzerCategory] = useState('water');
   const [uploadedPreview, setUploadedPreview] = useState<string | null>(null);
   const [uploadedMime, setUploadedMime] = useState<string>('image/jpeg');
   const [uploadedName, setUploadedName] = useState<string>('');
+  const [uploadedMeta, setUploadedMeta] = useState<string>('');
   const [selectedSampleUrl, setSelectedSampleUrl] = useState<string | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
@@ -81,12 +92,14 @@ export function ReportAndAnalyzerScreen({
   const [severity, setSeverity] = useState<SeverityLevel>('Medium');
   const [description, setDescription] = useState('');
   const [attachedPhotoPreview, setAttachedPhotoPreview] = useState<string | null>(null);
+  const [attachedPhotoName, setAttachedPhotoName] = useState<string>('');
+  const [attachedPhotoMeta, setAttachedPhotoMeta] = useState<string>('');
   const [reviewOpen, setReviewOpen] = useState(false);
   const [triaging, setTriaging] = useState(false);
 
   const complaintFileRef = useRef<HTMLInputElement | null>(null);
 
-  const handleAnalyzerFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleAnalyzerFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadedMime(file.type || 'image/jpeg');
@@ -95,18 +108,22 @@ export function ReportAndAnalyzerScreen({
     setAnalysisError(null);
     setAnalysisResult(null);
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setUploadedPreview(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const compressed = await compressImageFile(file);
+      const dims = compressed.width ? `${compressed.width}×${compressed.height} · ` : '';
+      const meta = `${dims}${compressed.sizeLabel}`;
+      setUploadedPreview(compressed.dataUrl);
+      setUploadedMeta(meta);
+      onShowToast(`Photo preview ready (${file.name})`);
+    } catch {
+      setAnalysisError('Could not read the selected image file. Please try another JPEG or PNG.');
+    }
+    e.target.value = '';
   };
 
   const handleRunAnalysis = async () => {
     if (!uploadedPreview && !selectedSampleUrl) {
-      setAnalysisError('Tap the capture zone or pick one of the live samples below first.');
+      setAnalysisError('Upload a photo or pick one of the live samples below first.');
       return;
     }
 
@@ -134,7 +151,7 @@ export function ReportAndAnalyzerScreen({
           location: locationLandmark,
         });
         setAnalysisResult(fallback);
-        onShowToast(`Simple Analysis ready (${fallback.category} · Static Host Preview)`);
+        onShowToast(`Simple Analysis ready (${fallback.category} · Preview Mode)`);
         return;
       }
 
@@ -171,24 +188,32 @@ export function ReportAndAnalyzerScreen({
     );
     if (uploadedPreview) {
       setAttachedPhotoPreview(uploadedPreview);
+      setAttachedPhotoName(uploadedName || 'Analyzed Photo');
+      setAttachedPhotoMeta(uploadedMeta);
     } else if (selectedSampleUrl) {
       setAttachedPhotoPreview(selectedSampleUrl);
+      setAttachedPhotoName('Sample Detection Image');
+      setAttachedPhotoMeta('Verified Sample');
     }
     setMode('report');
-    onShowToast('AI diagnostic findings applied to complaint form');
+    onShowToast('AI diagnostic findings & photo preview applied to complaint form');
   };
 
-  const handleComplaintPhoto = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleComplaintPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setAttachedPhotoPreview(reader.result);
-        onShowToast('Photo attached & ready for AI dispatch');
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const compressed = await compressImageFile(file);
+      const dims = compressed.width ? `${compressed.width}×${compressed.height} · ` : '';
+      const meta = `${dims}${compressed.sizeLabel}`;
+      setAttachedPhotoPreview(compressed.dataUrl);
+      setAttachedPhotoName(file.name);
+      setAttachedPhotoMeta(meta);
+      onShowToast(`Uploaded photo preview ready (${compressed.sizeLabel})`);
+    } catch {
+      onShowToast('Unable to read image file. Please select a valid image.');
+    }
+    e.target.value = '';
   };
 
   const handleSubmitForm = async () => {
@@ -234,9 +259,12 @@ export function ReportAndAnalyzerScreen({
       description: description.trim(),
       aiConfidence: aiConf,
       imageUrl: attachedPhotoPreview || undefined,
+      imageMeta: attachedPhotoMeta || undefined,
       department: dept,
     });
   };
+
+  const activeAnalyzerPreview = uploadedPreview || selectedSampleUrl;
 
   return (
     <div className="flex flex-col w-full space-y-5">
@@ -251,8 +279,8 @@ export function ReportAndAnalyzerScreen({
           </h1>
           <p className="text-[13px] text-[#434652]">
             {mode === 'analyzer'
-              ? 'Real-time civic defect segmentation and Gemini Vision triage'
-              : 'Report a local issue to Sector 4 municipal dispatch'}
+              ? 'Upload a hazard photo to preview, segment defects, and triage'
+              : 'Report a local issue with photo preview to municipal dispatch'}
           </p>
         </div>
 
@@ -295,7 +323,7 @@ export function ReportAndAnalyzerScreen({
 
       {mode === 'analyzer' ? (
         <div className="grid grid-cols-1 @4xl:grid-cols-12 gap-5 @2xl:gap-6 items-start">
-          {/* Left Column: Hero + Upload & Run Analysis */}
+          {/* Left Column: Hero + Upload & Preview & Run Analysis */}
           <div className="@4xl:col-span-7 space-y-4 @2xl:space-y-5">
             {/* AI Diagnostic Header Hero */}
             <div className="relative overflow-hidden rounded-2xl @2xl:rounded-3xl bg-gradient-to-br from-[#003b95] via-[#002768] to-[#003b95] p-4 @2xl:p-6 text-white shadow-md">
@@ -308,19 +336,9 @@ export function ReportAndAnalyzerScreen({
                   Automated Civic Hazard Analyzer
                 </h2>
                 <p className="text-[13px] text-[#dae2ff] leading-relaxed">
-                  Upload photos of municipal issues for real-time hazard classification, severity
-                  estimation, and instant municipal department routing.
+                  Upload photos of municipal issues to inspect a high-clarity preview, estimate
+                  severity, and route to the right department.
                 </p>
-                <div className="flex flex-wrap items-center gap-3 @2xl:gap-4 pt-1 text-[12px] text-[#dae2ff]">
-                  <span className="flex items-center gap-1.5">
-                    <Icon name="verified" className="text-[16px] text-[#97f7b1]" />
-                    <span>Visual Defect Triage</span>
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <Icon name="pin_drop" className="text-[16px] text-[#97f7b1]" />
-                    <span>Sector 4 Jurisdiction</span>
-                  </span>
-                </div>
               </div>
             </div>
 
@@ -371,54 +389,98 @@ export function ReportAndAnalyzerScreen({
                 </p>
               </div>
 
-              {/* Dropzone */}
-              <div className="space-y-1.5">
-                <label className="text-[13px] font-semibold text-[#1a1c1e]">
-                  Incident Capture
-                </label>
+              {/* Dropzone & Interactive Uploaded Image Preview */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[13px] font-semibold text-[#1a1c1e]">
+                    Incident Photo &amp; Preview
+                  </label>
+                  {activeAnalyzerPreview && (
+                    <span className="text-[11px] font-semibold text-[#004c25]">
+                      {uploadedMeta || 'Sample Photo Ready'}
+                    </span>
+                  )}
+                </div>
                 <input
                   ref={fileInputRef}
                   type="file"
                   accept="image/*"
-                  onChange={handleAnalyzerFileChange}
+                  onChange={(e) => void handleAnalyzerFileChange(e)}
                   className="hidden"
                 />
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="w-full cursor-pointer flex flex-col items-center justify-center p-4 @2xl:p-6 rounded-2xl bg-[#f3f3f6] hover:bg-[#eeeef0] border-2 border-dashed border-[#c4c6d4] transition-colors text-center"
-                >
-                  {uploadedPreview || selectedSampleUrl ? (
-                    <div className="w-full space-y-3">
+
+                {activeAnalyzerPreview ? (
+                  <div className="rounded-2xl bg-[#f3f3f6] border border-[#dadadc] overflow-hidden">
+                    <div className="relative w-full h-56 @2xl:h-64 bg-[#1a1c1e]/5 group">
                       <CivicImage
-                        src={uploadedPreview || selectedSampleUrl || ''}
-                        alt="Selected civic hazard"
-                        className="w-full h-44 @2xl:h-48 object-cover rounded-xl"
+                        src={activeAnalyzerPreview}
+                        alt={uploadedName || 'Uploaded civic hazard preview'}
+                        className="w-full h-full object-cover"
                         fallbackIcon="photo_camera"
                       />
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#97f7b1] text-[#00210d] text-[11px] font-bold max-w-full truncate">
-                        <Icon name="check_circle" className="text-[14px] shrink-0" />
-                        <span className="truncate">{uploadedName || 'Live Sample Ready'}</span>
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setZoomPreview({
+                            src: activeAnalyzerPreview,
+                            title: uploadedName || 'Sample Civic Photo',
+                            subtitle: uploadedMeta || locationLandmark,
+                          })
+                        }
+                        className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/75 hover:bg-black text-white text-[11px] font-semibold backdrop-blur-sm cursor-pointer"
+                      >
+                        <Icon name="zoom_in" className="text-[15px]" />
+                        <span>Full Preview</span>
+                      </button>
                     </div>
-                  ) : (
-                    <>
-                      <div className="w-12 h-12 rounded-full bg-[#ffffff] shadow-sm flex items-center justify-center text-[#003b95]">
-                        <Icon name="add_a_photo" className="text-[24px]" />
+                    <div className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-[#ffffff] border-t border-[#eeeef0]">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Icon name="image" className="text-[17px] text-[#004c25] shrink-0" />
+                        <span className="text-[12px] font-semibold text-[#1a1c1e] truncate">
+                          {uploadedName || 'Live Sample Ready'}
+                        </span>
                       </div>
-                      <span className="text-[15px] font-semibold text-[#1a1c1e] mt-3">
-                        Tap to snap or upload scene photo
-                      </span>
-                      <span className="text-[12px] text-[#434652] mt-1">
-                        JPEG, PNG · Auto EXIF extraction
-                      </span>
-                      <span className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#e2e2e5] text-[#434652] text-[11px] font-bold">
-                        <Icon name="image_not_supported" className="text-[14px]" />
-                        <span>Nothing attached yet</span>
-                      </span>
-                    </>
-                  )}
-                </button>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          className="px-3 py-1 rounded-full bg-[#dae2ff] hover:bg-[#b2c5ff] text-[#002768] text-[11px] font-semibold cursor-pointer"
+                        >
+                          Replace
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setUploadedPreview(null);
+                            setUploadedName('');
+                            setUploadedMeta('');
+                            setSelectedSampleUrl(null);
+                            setAnalysisResult(null);
+                          }}
+                          className="px-3 py-1 rounded-full bg-[#ffdad6]/70 hover:bg-[#ffdad6] text-[#93000a] text-[11px] font-semibold cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="w-full cursor-pointer flex flex-col items-center justify-center p-6 rounded-2xl bg-[#f3f3f6] hover:bg-[#eeeef0] border-2 border-dashed border-[#c4c6d4] transition-colors text-center"
+                  >
+                    <div className="w-12 h-12 rounded-full bg-[#ffffff] shadow-sm flex items-center justify-center text-[#003b95]">
+                      <Icon name="add_a_photo" className="text-[24px]" />
+                    </div>
+                    <span className="text-[15px] font-semibold text-[#1a1c1e] mt-3">
+                      Tap to upload scene photo
+                    </span>
+                    <span className="text-[12px] text-[#434652] mt-1">
+                      JPEG, PNG, WebP · Shows instant compressed preview
+                    </span>
+                  </button>
+                )}
               </div>
 
               {analysisError && (
@@ -510,7 +572,7 @@ export function ReportAndAnalyzerScreen({
                   onClick={applyAnalysisToComplaint}
                   className="w-full py-2.5 rounded-full bg-[#003b95] text-white text-[13px] font-semibold hover:bg-[#002768] transition-colors cursor-pointer"
                 >
-                  Use Results in Complaint Form
+                  Use Results &amp; Photo in Complaint Form
                 </button>
               </div>
             )}
@@ -567,7 +629,9 @@ export function ReportAndAnalyzerScreen({
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <span className={`block text-[17px] @2xl:text-[18px] font-bold tabular-nums ${m.accColor}`}>
+                    <span
+                      className={`block text-[17px] @2xl:text-[18px] font-bold tabular-nums ${m.accColor}`}
+                    >
                       {m.acc}
                     </span>
                     <span className="text-[11px] text-[#434652]">Accuracy</span>
@@ -592,6 +656,7 @@ export function ReportAndAnalyzerScreen({
                     onClick={() => {
                       setUploadedPreview(null);
                       setUploadedName('');
+                      setUploadedMeta('');
                       setSelectedSampleUrl(sample.url);
                       setAnalysisResult(null);
                       setAnalysisError(null);
@@ -669,7 +734,10 @@ export function ReportAndAnalyzerScreen({
 
             {/* Location Landmark Card */}
             <div className="bg-[#ffffff] p-3.5 @2xl:p-4 rounded-2xl shadow-sm border border-[#eeeef0] space-y-2">
-              <label htmlFor="location-landmark" className="text-[14px] font-semibold text-[#1a1c1e]">
+              <label
+                htmlFor="location-landmark"
+                className="text-[14px] font-semibold text-[#1a1c1e]"
+              >
                 Location Landmark
               </label>
               <div className="relative flex items-center">
@@ -704,7 +772,10 @@ export function ReportAndAnalyzerScreen({
 
             {/* Description Card */}
             <div className="bg-[#ffffff] p-3.5 @2xl:p-4 rounded-2xl shadow-sm border border-[#eeeef0] space-y-2">
-              <label htmlFor="issue-description" className="text-[14px] font-semibold text-[#1a1c1e]">
+              <label
+                htmlFor="issue-description"
+                className="text-[14px] font-semibold text-[#1a1c1e]"
+              >
                 Description
               </label>
               <textarea
@@ -721,7 +792,7 @@ export function ReportAndAnalyzerScreen({
             </div>
           </div>
 
-          {/* Right Column: Severity + Media + Actions */}
+          {/* Right Column: Severity + Rich Uploaded Image Preview + Actions */}
           <div className="@4xl:col-span-5 space-y-3.5 @2xl:space-y-4">
             <div className="bg-[#ffffff] p-3.5 @2xl:p-4 rounded-2xl shadow-sm border border-[#eeeef0] space-y-2">
               <label htmlFor="severity-level" className="text-[14px] font-semibold text-[#1a1c1e]">
@@ -754,43 +825,87 @@ export function ReportAndAnalyzerScreen({
             <div className="bg-[#ffffff] p-3.5 @2xl:p-4 rounded-2xl shadow-sm border border-[#eeeef0] space-y-3">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-[14px] font-semibold text-[#1a1c1e]">
-                  Evidence &amp; Media
+                  Evidence &amp; Photo Preview
                 </span>
-                <span className="text-[11px] font-semibold text-[#434652]">
-                  {attachedPhotoPreview ? '1 photo attached' : 'Nothing attached yet'}
+                <span className="text-[11px] font-semibold text-[#004c25]">
+                  {attachedPhotoPreview
+                    ? attachedPhotoMeta || 'Photo preview ready'
+                    : 'No photo attached'}
                 </span>
               </div>
               <input
                 ref={complaintFileRef}
                 type="file"
                 accept="image/*"
-                onChange={handleComplaintPhoto}
+                onChange={(e) => void handleComplaintPhoto(e)}
                 className="hidden"
               />
-              {attachedPhotoPreview && (
-                <div className="relative rounded-xl overflow-hidden h-36">
-                  <CivicImage
-                    src={attachedPhotoPreview}
-                    alt="Complaint evidence"
-                    className="w-full h-full object-cover"
-                    fallbackIcon="photo"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setAttachedPhotoPreview(null)}
-                    className="absolute top-2 right-2 px-2.5 py-1 rounded-full bg-black/65 text-white text-[11px] font-semibold cursor-pointer"
-                  >
-                    Remove
-                  </button>
+
+              {attachedPhotoPreview ? (
+                <div className="rounded-xl border border-[#dadadc] overflow-hidden bg-[#f3f3f6]">
+                  <div className="relative h-44 w-full">
+                    <CivicImage
+                      src={attachedPhotoPreview}
+                      alt={attachedPhotoName || 'Complaint evidence preview'}
+                      className="w-full h-full object-cover"
+                      fallbackIcon="photo"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setZoomPreview({
+                          src: attachedPhotoPreview,
+                          title: attachedPhotoName || 'Complaint Evidence Photo',
+                          subtitle: attachedPhotoMeta || locationLandmark,
+                        })
+                      }
+                      className="absolute bottom-2 left-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/75 hover:bg-black text-white text-[11px] font-semibold cursor-pointer"
+                    >
+                      <Icon name="zoom_in" className="text-[14px]" />
+                      <span>Preview Full Size</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAttachedPhotoPreview(null);
+                        setAttachedPhotoName('');
+                        setAttachedPhotoMeta('');
+                      }}
+                      className="absolute top-2 right-2 px-2.5 py-1 rounded-full bg-black/70 hover:bg-[#ba1a1a] text-white text-[11px] font-semibold cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                  <div className="px-3 py-2 bg-[#ffffff] border-t border-[#eeeef0] flex items-center justify-between gap-2 text-[11px]">
+                    <span className="font-semibold text-[#1a1c1e] truncate">
+                      {attachedPhotoName || 'Uploaded Evidence Photo'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUploadedPreview(attachedPhotoPreview);
+                        setUploadedName(attachedPhotoName || 'Uploaded Evidence');
+                        setUploadedMeta(attachedPhotoMeta);
+                        setSelectedSampleUrl(null);
+                        setMode('analyzer');
+                      }}
+                      className="text-[#003b95] font-semibold hover:underline shrink-0 cursor-pointer"
+                    >
+                      Scan with AI →
+                    </button>
+                  </div>
                 </div>
-              )}
+              ) : null}
+
               <button
                 type="button"
                 onClick={() => complaintFileRef.current?.click()}
                 className="flex items-center justify-center gap-2 w-full h-11 bg-[#f3f3f6] text-[#003b95] text-[13px] font-semibold rounded-full hover:bg-[#dae2ff] transition-colors cursor-pointer"
               >
                 <Icon name="photo_camera" className="text-[18px]" />
-                <span>{attachedPhotoPreview ? 'Replace Attached Photo' : 'Attach Photo / Media'}</span>
+                <span>
+                  {attachedPhotoPreview ? 'Replace Attached Photo' : 'Upload Photo for Preview'}
+                </span>
               </button>
               <button
                 type="button"
@@ -829,9 +944,19 @@ export function ReportAndAnalyzerScreen({
             </div>
 
             {reviewOpen && (
-              <div className="bg-[#97f7b1]/50 text-[#00210d] rounded-2xl p-4 text-[13px] space-y-1">
+              <div className="bg-[#97f7b1]/50 text-[#00210d] rounded-2xl p-4 text-[13px] space-y-2">
                 <p className="font-bold">Submission Preview</p>
-                <p>Category: {mapCategoryToEnum(complaintCategory)} · Severity: {severity}</p>
+                {attachedPhotoPreview && (
+                  <CivicImage
+                    src={attachedPhotoPreview}
+                    alt="Submission preview thumbnail"
+                    className="w-full h-28 object-cover rounded-xl"
+                    fallbackIcon="photo"
+                  />
+                )}
+                <p>
+                  Category: {mapCategoryToEnum(complaintCategory)} · Severity: {severity}
+                </p>
                 <p>Location: {locationLandmark}</p>
                 <p className="line-clamp-2">
                   Summary: {description || 'No description entered yet.'}
@@ -841,6 +966,13 @@ export function ReportAndAnalyzerScreen({
           </div>
         </form>
       )}
+
+      <ImagePreviewModal
+        src={zoomPreview?.src || null}
+        title={zoomPreview?.title}
+        subtitle={zoomPreview?.subtitle}
+        onClose={() => setZoomPreview(null)}
+      />
     </div>
   );
 }

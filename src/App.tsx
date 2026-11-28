@@ -18,6 +18,7 @@ import type {
   SeverityLevel,
   TicketStatus,
   UserProfile,
+  UserRole,
 } from './types/civic';
 import {
   EARLIER_NOTIFICATIONS,
@@ -33,17 +34,22 @@ import {
 import { AppShell } from './components/AppShell';
 import { Icon } from './components/Icon';
 import {
+  clearLocalAuthSession,
+  getLocalAuthSession,
   getLocalTickets,
   safeJsonFetch,
+  saveLocalAuthSession,
   saveLocalTicket,
   updateLocalTicketStatus,
 } from './utils/apiClient';
+import { hydrateTicketsWithImages, saveTicketImagePreview } from './utils/imageHelper';
 import { auth } from './firebase';
 import {
   createFirestorePledge,
   createFirestoreTicket,
   deleteFirestorePledge,
   signInWithGoogleCivic,
+  signOutFirebaseCivic,
   subscribeFirestorePledges,
   subscribeFirestoreTickets,
   syncFirebaseUserProfile,
@@ -67,6 +73,8 @@ import {
   RegisterScreen,
 } from './screens/OnboardingAndAuthScreens';
 
+const PUBLIC_SCREENS: readonly NavScreen[] = ['landing', 'onboarding', 'login', 'register'];
+
 export default function App() {
   const [activeScreen, setActiveScreen] = useState<NavScreen>('landing');
   const [mobilePreview, setMobilePreview] = useState(false);
@@ -75,7 +83,9 @@ export default function App() {
   const [posts, setPosts] = useState<FeedPost[]>(INITIAL_FEED_POSTS);
   const [priorityLog, setPriorityLog] = useState<PriorityLogItem[]>(INITIAL_PRIORITY_LOG);
   const [mapIncidents, setMapIncidents] = useState<MapIncident[]>(INITIAL_MAP_INCIDENTS);
-  const [tickets, setTickets] = useState<CivicTicket[]>(INITIAL_TICKETS);
+  const [tickets, setTickets] = useState<CivicTicket[]>(() =>
+    hydrateTicketsWithImages(INITIAL_TICKETS)
+  );
   const [jurisdictions, setJurisdictions] = useState<Jurisdiction[]>(INITIAL_JURISDICTIONS);
   const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
   const [hasLoadedEarlier, setHasLoadedEarlier] = useState(false);
@@ -85,6 +95,24 @@ export default function App() {
   const [firebaseReady, setFirebaseReady] = useState(false);
   const [firebaseUserUid, setFirebaseUserUid] = useState<string | null>(null);
   const [pledges, setPledges] = useState<CivicPledge[]>([]);
+
+  const isAuthenticated = Boolean(authToken || firebaseUserUid);
+  const isAdmin = isAuthenticated && user.role === 'admin';
+
+  useEffect(() => {
+    const savedSession = getLocalAuthSession();
+    if (savedSession) {
+      setAuthToken(savedSession.token);
+      setUser((prev) => ({
+        ...prev,
+        name: savedSession.user.name,
+        role: savedSession.user.role,
+        city: savedSession.user.city,
+        ward: savedSession.user.ward,
+        citizenId: savedSession.user.citizenId,
+      }));
+    }
+  }, []);
 
   useEffect(() => {
     let unsubTickets: (() => void) | undefined;
@@ -126,7 +154,7 @@ export default function App() {
           for (const item of [...cloudTickets, ...prev]) {
             byId.set(item.id, item);
           }
-          return Array.from(byId.values());
+          return hydrateTicketsWithImages(Array.from(byId.values()));
         });
       });
 
@@ -144,12 +172,12 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    const localSaved = getLocalTickets();
+    const localSaved = hydrateTicketsWithImages(getLocalTickets());
     if (localSaved.length > 0) {
       setTickets((prev) => {
         const existingIds = new Set(prev.map((t) => t.id));
         const freshLocal = localSaved.filter((t) => !existingIds.has(t.id));
-        return freshLocal.length ? [...freshLocal, ...prev] : prev;
+        return freshLocal.length ? hydrateTicketsWithImages([...freshLocal, ...prev]) : prev;
       });
     }
 
@@ -158,7 +186,7 @@ export default function App() {
       setTickets((prev) => {
         const existingIds = new Set(prev.map((t) => t.id));
         const fresh = resp.data!.tickets!.filter((t) => !existingIds.has(t.id));
-        return fresh.length ? [...fresh, ...prev] : prev;
+        return fresh.length ? hydrateTicketsWithImages([...fresh, ...prev]) : prev;
       });
     });
     return () => {
@@ -176,10 +204,37 @@ export default function App() {
     }, 3200);
   }, []);
 
-  const handleNavigate = useCallback((screen: NavScreen) => {
-    setActiveScreen(screen);
+  const handleNavigate = useCallback(
+    (screen: NavScreen) => {
+      if (!isAuthenticated && !PUBLIC_SCREENS.includes(screen)) {
+        setActiveScreen('login');
+        showToast('Please sign in or create an account to access the portal.');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      if (screen === 'admin-console' && !isAdmin) {
+        setActiveScreen('feed');
+        showToast('Only verified Admin accounts can inspect all municipal reports.');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      setActiveScreen(screen);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [isAuthenticated, isAdmin, showToast]
+  );
+
+  const handleSignOut = useCallback(() => {
+    void signOutFirebaseCivic();
+    clearLocalAuthSession();
+    setAuthToken(null);
+    setFirebaseUserUid(null);
+    setPledges([]);
+    setUser(INITIAL_USER_PROFILE);
+    setActiveScreen('landing');
+    showToast('Signed out safely.');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  }, [showToast]);
 
   const handleCityChange = useCallback(
     (city: CityName) => {
@@ -191,14 +246,6 @@ export default function App() {
     },
     [firebaseUserUid, showToast]
   );
-
-  const handleRoleToggle = useCallback(() => {
-    setUser((prev) => {
-      const nextRole = prev.role === 'citizen' ? 'admin' : 'citizen';
-      showToast(`Switched to ${nextRole === 'admin' ? 'Admin' : 'Citizen'} Mode`);
-      return { ...prev, role: nextRole };
-    });
-  }, [showToast]);
 
   const handleUpvotePost = useCallback((postId: string) => {
     setPosts((prev) =>
@@ -259,6 +306,7 @@ export default function App() {
       description: string;
       aiConfidence: number;
       imageUrl?: string;
+      imageMeta?: string;
       department?: string;
     }) => {
       const codeNum = 8069 + tickets.length;
@@ -292,6 +340,8 @@ export default function App() {
         status: 'Submitted',
         severity: payload.severity,
         progressPercent: 25,
+        imageUrl: payload.imageUrl,
+        imageMeta: payload.imageMeta,
         timeline: [
           {
             label: `Routed to ${dept}`,
@@ -377,6 +427,7 @@ export default function App() {
         aiVerified: true,
       };
 
+      saveTicketImagePreview(newTicket.id, newTicket.ticketCode, payload.imageUrl);
       setTickets((prev) => [newTicket, ...prev]);
       setPosts((prev) => [newPost, ...prev]);
       setMapIncidents((prev) => [newMapIncident, ...prev]);
@@ -468,6 +519,10 @@ export default function App() {
 
   const handleUpdateTicketStatus = useCallback(
     (ticketId: string, newStatus: TicketStatus) => {
+      if (!isAdmin) {
+        showToast('Only verified Admin accounts can update ticket dispatch statuses.');
+        return;
+      }
       setTickets((prev) =>
         prev.map((t) =>
           t.id === ticketId
@@ -500,7 +555,7 @@ export default function App() {
       });
       showToast(`Ticket status updated to ${newStatus}`);
     },
-    [authToken, firebaseUserUid, showToast]
+    [isAdmin, authToken, firebaseUserUid, showToast]
   );
 
   const handleAddJurisdiction = useCallback((jur: Omit<Jurisdiction, 'id'>) => {
@@ -539,6 +594,7 @@ export default function App() {
     (
       authUser: {
         name: string;
+        email: string;
         role: UserProfile['role'];
         city: CityName;
         ward: string;
@@ -555,11 +611,23 @@ export default function App() {
         ward: authUser.ward,
         citizenId: authUser.citizenId,
       }));
+      saveLocalAuthSession({
+        user: {
+          id: token,
+          name: authUser.name,
+          email: authUser.email,
+          role: authUser.role,
+          city: authUser.city,
+          ward: authUser.ward,
+          citizenId: authUser.citizenId,
+        },
+        token,
+      });
     },
     []
   );
 
-  const handleGoogleSignIn = useCallback(async () => {
+  const handleGoogleSignIn = useCallback(async (): Promise<UserRole | null> => {
     try {
       const { profile } = await signInWithGoogleCivic(user.city, user.ward);
       setUser((prev) => ({
@@ -573,12 +641,20 @@ export default function App() {
         complaintsCount: profile.complaintsCount,
         badgesCount: profile.badgesCount,
       }));
-      showToast(`Signed in via Firebase as ${profile.name} (${profile.citizenId})`);
+      showToast(
+        `Signed in via Firebase as ${profile.name} (${profile.role === 'admin' ? 'Verified Admin' : profile.citizenId})`
+      );
+      return profile.role;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Google Sign-In cancelled or failed.';
       showToast(msg);
+      return null;
     }
   }, [user.city, user.ward, showToast]);
+
+  const handleGoogleSignInVoid = useCallback(async () => {
+    await handleGoogleSignIn();
+  }, [handleGoogleSignIn]);
 
   const handleAddPledge = useCallback(
     async (pledgeTitle: string, commitment: string) => {
@@ -609,34 +685,46 @@ export default function App() {
   );
 
   const unreadNotifications = notifications.filter((n) => n.unread).length;
+  const resolvedCount = tickets.filter((t) => t.status === 'Resolved').length;
+
+  // Guard effective screen: logged-out visitors can only view public screens; only Admins can view admin-console
+  const effectiveScreen: NavScreen =
+    !isAuthenticated && !PUBLIC_SCREENS.includes(activeScreen)
+      ? 'login'
+      : activeScreen === 'admin-console' && !isAdmin
+        ? 'feed'
+        : activeScreen;
 
   return (
     <AppShell
-      activeScreen={activeScreen}
+      activeScreen={effectiveScreen}
       onNavigate={handleNavigate}
       user={user}
+      isAuthenticated={isAuthenticated}
+      onSignOut={handleSignOut}
       onCityChange={handleCityChange}
-      onRoleToggle={handleRoleToggle}
       unreadNotifications={unreadNotifications}
       mobilePreview={mobilePreview}
       onToggleMobilePreview={() => setMobilePreview((prev) => !prev)}
     >
-      {activeScreen === 'landing' && (
+      {effectiveScreen === 'landing' && (
         <LandingScreen
           user={user}
-          ticketsCount={tickets.length}
+          isAuthenticated={isAuthenticated}
+          resolvedCount={resolvedCount}
           firebaseReady={firebaseReady}
           firebaseUserUid={firebaseUserUid}
           pledges={pledges}
-          onGoogleSignIn={handleGoogleSignIn}
+          onGoogleSignIn={handleGoogleSignInVoid}
           onAddPledge={handleAddPledge}
           onDeletePledge={handleDeletePledge}
           onNavigate={handleNavigate}
           onEnableMobilePreview={() => setMobilePreview(true)}
+          onSignOut={handleSignOut}
         />
       )}
 
-      {activeScreen === 'feed' && (
+      {isAuthenticated && effectiveScreen === 'feed' && (
         <FeedScreen
           city={user.city}
           ward={user.ward}
@@ -645,7 +733,7 @@ export default function App() {
           firebaseReady={firebaseReady}
           firebaseUserUid={firebaseUserUid}
           pledges={pledges}
-          onGoogleSignIn={handleGoogleSignIn}
+          onGoogleSignIn={handleGoogleSignInVoid}
           onAddPledge={handleAddPledge}
           onDeletePledge={handleDeletePledge}
           onUpvotePost={handleUpvotePost}
@@ -656,7 +744,7 @@ export default function App() {
         />
       )}
 
-      {activeScreen === 'live-map' && (
+      {isAuthenticated && effectiveScreen === 'live-map' && (
         <LiveMapScreen
           incidents={mapIncidents}
           onNavigate={handleNavigate}
@@ -664,21 +752,27 @@ export default function App() {
         />
       )}
 
-      {(activeScreen === 'report-issue' || activeScreen === 'ai-analyzer') && (
-        <ReportAndAnalyzerScreen
-          initialMode={activeScreen}
+      {isAuthenticated &&
+        (effectiveScreen === 'report-issue' || effectiveScreen === 'ai-analyzer') && (
+          <ReportAndAnalyzerScreen
+            initialMode={effectiveScreen}
+            citizenId={user.citizenId}
+            onNavigate={handleNavigate}
+            onSubmitComplaint={handleSubmitComplaint}
+            onShowToast={showToast}
+          />
+        )}
+
+      {isAuthenticated && effectiveScreen === 'status' && (
+        <StatusScreen
+          tickets={tickets}
           citizenId={user.citizenId}
+          isAdmin={isAdmin}
           onNavigate={handleNavigate}
-          onSubmitComplaint={handleSubmitComplaint}
-          onShowToast={showToast}
         />
       )}
 
-      {activeScreen === 'status' && (
-        <StatusScreen tickets={tickets} onNavigate={handleNavigate} />
-      )}
-
-      {activeScreen === 'sos-dispatcher' && (
+      {isAuthenticated && effectiveScreen === 'sos-dispatcher' && (
         <AnonymousSosScreen
           ward={user.ward}
           onNavigate={handleNavigate}
@@ -687,19 +781,18 @@ export default function App() {
         />
       )}
 
-      {activeScreen === 'admin-console' && (
+      {isAuthenticated && isAdmin && effectiveScreen === 'admin-console' && (
         <AdminConsoleScreen
           city={user.city}
           user={user}
           tickets={tickets}
-          onRoleToggle={handleRoleToggle}
           onUpdateTicketStatus={handleUpdateTicketStatus}
           onNavigate={handleNavigate}
           onShowToast={showToast}
         />
       )}
 
-      {activeScreen === 'cities-hub' && (
+      {isAuthenticated && effectiveScreen === 'cities-hub' && (
         <CitiesHubScreen
           activeCity={user.city}
           jurisdictions={jurisdictions}
@@ -710,7 +803,7 @@ export default function App() {
         />
       )}
 
-      {activeScreen === 'notifications' && (
+      {isAuthenticated && effectiveScreen === 'notifications' && (
         <NotificationsScreen
           ward={user.ward}
           notifications={notifications}
@@ -722,21 +815,26 @@ export default function App() {
         />
       )}
 
-      {activeScreen === 'profile' && (
+      {isAuthenticated && effectiveScreen === 'profile' && (
         <ProfileScreen
           user={user}
           tickets={tickets}
           onUpdateProfile={handleUpdateProfile}
+          onSignOut={handleSignOut}
           onNavigate={handleNavigate}
           onShowToast={showToast}
         />
       )}
 
-      {activeScreen === 'onboarding' && (
-        <OnboardingScreen ward={user.ward} onNavigate={handleNavigate} />
+      {effectiveScreen === 'onboarding' && (
+        <OnboardingScreen
+          ward={user.ward}
+          isAuthenticated={isAuthenticated}
+          onNavigate={handleNavigate}
+        />
       )}
 
-      {activeScreen === 'login' && (
+      {effectiveScreen === 'login' && (
         <LoginScreen
           onNavigate={handleNavigate}
           onAuthSuccess={handleAuthSuccess}
@@ -745,7 +843,7 @@ export default function App() {
         />
       )}
 
-      {activeScreen === 'register' && (
+      {effectiveScreen === 'register' && (
         <RegisterScreen
           onNavigate={handleNavigate}
           onAuthSuccess={handleAuthSuccess}

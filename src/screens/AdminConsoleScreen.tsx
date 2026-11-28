@@ -10,12 +10,12 @@ import type {
 import { STITCH_ASSETS } from '../data/civicData';
 import { CivicImage } from '../components/CivicImage';
 import { Icon } from '../components/Icon';
+import { ImagePreviewModal } from '../components/ImagePreviewModal';
 
 interface AdminConsoleScreenProps {
   city: CityName;
   user: UserProfile;
   tickets: CivicTicket[];
-  onRoleToggle: () => void;
   onUpdateTicketStatus: (ticketId: string, newStatus: TicketStatus) => void;
   onNavigate: (screen: NavScreen) => void;
   onShowToast: (msg: string) => void;
@@ -92,7 +92,6 @@ export function AdminConsoleScreen({
   city,
   user,
   tickets,
-  onRoleToggle,
   onUpdateTicketStatus,
   onNavigate,
   onShowToast,
@@ -103,6 +102,10 @@ export function AdminConsoleScreen({
   const [categoryQuery, setCategoryQuery] = useState('');
   const [activeKanbanCol, setActiveKanbanCol] = useState<'Submitted' | 'In Progress' | 'Resolved'>(
     'Submitted'
+  );
+  const [inspectedTicket, setInspectedTicket] = useState<CivicTicket | null>(null);
+  const [zoomPhoto, setZoomPhoto] = useState<{ src: string; title: string; subtitle?: string } | null>(
+    null
   );
   const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
@@ -199,20 +202,17 @@ export function AdminConsoleScreen({
 
   return (
     <div className="flex flex-col w-full space-y-4 @2xl:space-y-5 pb-6">
-      {/* Sub-nav / Mode Control Bar */}
+      {/* Sub-nav / Verified Admin Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 bg-[#f3f3f6] px-3.5 py-2.5 rounded-2xl">
         <div className="flex items-center gap-2 min-w-0">
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#ffffff] text-[12px] font-semibold text-[#1a1c1e] shadow-xs whitespace-nowrap">
             <Icon name="location_on" className="text-[15px] text-[#003b95]" />
             <span>{city} · Ward 1-4</span>
           </span>
-          <button
-            type="button"
-            onClick={onRoleToggle}
-            className="px-2.5 py-1 rounded-full bg-[#e2e2e5] hover:bg-[#dadadc] text-[11px] font-bold uppercase tracking-wider text-[#434652] transition-colors cursor-pointer whitespace-nowrap"
-          >
-            {user.role === 'admin' ? 'Admin Mode' : 'Switch Admin'}
-          </button>
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#97f7b1]/65 text-[11px] font-bold uppercase tracking-wider text-[#003317] whitespace-nowrap">
+            <Icon name="verified_user" className="text-[13px]" />
+            <span>Verified Admin</span>
+          </span>
         </div>
 
         <button
@@ -506,16 +506,43 @@ export function AdminConsoleScreen({
                           {renderStatusPill(ticket.status)}
                         </div>
 
+                        {ticket.imageUrl && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setZoomPhoto({
+                                src: ticket.imageUrl!,
+                                title: `${ticket.ticketCode} · ${ticket.title}`,
+                                subtitle: `${ticket.citizenId} · ${ticket.subtitle}`,
+                              })
+                            }
+                            className="relative w-full h-28 rounded-xl overflow-hidden border border-[#eeeef0] cursor-pointer group"
+                          >
+                            <CivicImage
+                              src={ticket.imageUrl}
+                              alt={`${ticket.ticketCode} evidence`}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                              fallbackIcon="photo"
+                            />
+                            <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/75 text-white text-[10px] font-semibold">
+                              <Icon name="zoom_in" className="text-[12px]" />
+                              <span>Photo</span>
+                            </span>
+                          </button>
+                        )}
+
                         <div>
-                          <h4
-                            className={`text-[14px] font-semibold leading-snug ${
+                          <button
+                            type="button"
+                            onClick={() => setInspectedTicket(ticket)}
+                            className={`text-left text-[14px] font-semibold leading-snug hover:text-[#003b95] cursor-pointer ${
                               ticket.status === 'Resolved'
                                 ? 'line-through text-[#747783]'
                                 : 'text-[#1a1c1e]'
                             }`}
                           >
                             {ticket.title}
-                          </h4>
+                          </button>
                           <div className="flex items-center gap-2 mt-1 text-[#434652] text-[12px]">
                             <span className="flex items-center gap-0.5">
                               <Icon name="signpost" className="text-[14px]" />
@@ -546,7 +573,7 @@ export function AdminConsoleScreen({
                           </div>
                         </div>
 
-                        {/* Interactive Status Transition Controls */}
+                        {/* Interactive Status Transition & Inspect Controls */}
                         <div className="flex items-center gap-1.5 pt-1">
                           {col !== 'In Progress' && (
                             <button
@@ -575,6 +602,14 @@ export function AdminConsoleScreen({
                               Reopen Ticket
                             </button>
                           )}
+                          <button
+                            type="button"
+                            aria-label={`Inspect ${ticket.ticketCode}`}
+                            onClick={() => setInspectedTicket(ticket)}
+                            className="px-2.5 py-1.5 rounded-lg bg-[#f3f3f6] hover:bg-[#e2e2e5] text-[#1a1c1e] text-[11px] font-semibold cursor-pointer"
+                          >
+                            Inspect
+                          </button>
                         </div>
                       </div>
                     ))}
@@ -628,24 +663,37 @@ export function AdminConsoleScreen({
                   {filteredTickets.map((ticket) => (
                     <tr
                       key={ticket.id}
-                      className="hover:bg-[#f9f9fc] transition-colors"
+                      onClick={() => setInspectedTicket(ticket)}
+                      className="hover:bg-[#f9f9fc] transition-colors cursor-pointer"
                     >
                       <td className="py-3 px-4 font-mono font-bold text-[#003b95] whitespace-nowrap">
                         {ticket.ticketCode}
                       </td>
-                      <td className="py-3 px-4 min-w-[200px]">
-                        <p
-                          className={`font-semibold ${
-                            ticket.status === 'Resolved'
-                              ? 'line-through text-[#747783]'
-                              : 'text-[#1a1c1e]'
-                          }`}
-                        >
-                          {ticket.title}
-                        </p>
-                        <p className="text-[11px] text-[#434652]">
-                          {ticket.ward} · {ticket.subtitle}
-                        </p>
+                      <td className="py-3 px-4 min-w-[220px]">
+                        <div className="flex items-center gap-2.5">
+                          {ticket.imageUrl && (
+                            <CivicImage
+                              src={ticket.imageUrl}
+                              alt={ticket.ticketCode}
+                              className="w-10 h-10 rounded-lg object-cover border border-[#e2e2e5] shrink-0"
+                              fallbackIcon="photo"
+                            />
+                          )}
+                          <div className="min-w-0">
+                            <p
+                              className={`font-semibold ${
+                                ticket.status === 'Resolved'
+                                  ? 'line-through text-[#747783]'
+                                  : 'text-[#1a1c1e]'
+                              }`}
+                            >
+                              {ticket.title}
+                            </p>
+                            <p className="text-[11px] text-[#434652]">
+                              {ticket.ward} · {ticket.subtitle}
+                            </p>
+                          </div>
+                        </div>
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
                         <div className="flex items-center gap-2">
@@ -661,7 +709,10 @@ export function AdminConsoleScreen({
                       <td className="py-3 px-4 font-semibold text-[#004c25] tabular-nums whitespace-nowrap">
                         {ticket.aiConfidence}%
                       </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <td
+                        className="py-3 px-4 whitespace-nowrap"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <select
                           aria-label={`Change status for ${ticket.ticketCode}`}
                           value={ticket.status}
@@ -924,6 +975,122 @@ export function AdminConsoleScreen({
           </div>
         </div>
       )}
+
+      {/* Admin Ticket Inspection Modal with Uploaded Photo Preview */}
+      {inspectedTicket && (
+        <div
+          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-4"
+          onClick={() => setInspectedTicket(null)}
+        >
+          <div
+            className="w-full max-w-md bg-[#ffffff] rounded-2xl p-5 shadow-xl space-y-4 max-h-[88vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <span className="text-[12px] font-mono font-bold text-[#003b95]">
+                  {inspectedTicket.ticketCode} · {inspectedTicket.category}
+                </span>
+                <h3 className="text-[18px] font-bold text-[#1a1c1e] mt-0.5">
+                  {inspectedTicket.title}
+                </h3>
+                <p className="text-[12px] text-[#434652] mt-0.5">{inspectedTicket.subtitle}</p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close inspection modal"
+                onClick={() => setInspectedTicket(null)}
+                className="w-9 h-9 rounded-full bg-[#f3f3f6] flex items-center justify-center text-[#434652] cursor-pointer shrink-0"
+              >
+                <Icon name="close" className="text-[18px]" />
+              </button>
+            </div>
+
+            {inspectedTicket.imageUrl ? (
+              <button
+                type="button"
+                onClick={() =>
+                  setZoomPhoto({
+                    src: inspectedTicket.imageUrl!,
+                    title: `${inspectedTicket.ticketCode} · ${inspectedTicket.title}`,
+                    subtitle: inspectedTicket.subtitle,
+                  })
+                }
+                className="relative w-full h-44 rounded-xl overflow-hidden border border-[#e2e2e5] cursor-pointer group"
+              >
+                <CivicImage
+                  src={inspectedTicket.imageUrl}
+                  alt={inspectedTicket.title}
+                  className="w-full h-full object-cover"
+                  fallbackIcon="photo"
+                />
+                <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/75 text-white text-[11px] font-semibold">
+                  <Icon name="zoom_in" className="text-[14px]" />
+                  <span>Full Photo Preview</span>
+                </span>
+              </button>
+            ) : (
+              <div className="rounded-xl bg-[#f3f3f6] p-3 text-[12px] text-[#747783] flex items-center gap-2">
+                <Icon name="image_not_supported" className="text-[18px]" />
+                <span>No citizen photo attached to this ticket.</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-2.5 bg-[#f3f3f6] rounded-xl p-3 text-[12px]">
+              <div>
+                <span className="text-[#747783] block">Reporter</span>
+                <span className="font-semibold text-[#1a1c1e]">
+                  {inspectedTicket.anonymous ? 'Anonymous (Shielded)' : inspectedTicket.citizenId}
+                </span>
+              </div>
+              <div>
+                <span className="text-[#747783] block">Department</span>
+                <span className="font-semibold text-[#1a1c1e]">{inspectedTicket.department}</span>
+              </div>
+              <div>
+                <span className="text-[#747783] block">AI Confidence</span>
+                <span className="font-semibold text-[#004c25] tabular-nums">
+                  {inspectedTicket.aiConfidence}%
+                </span>
+              </div>
+              <div>
+                <span className="text-[#747783] block">Severity</span>
+                <span className="font-semibold text-[#ba1a1a]">{inspectedTicket.severity}</span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  onUpdateTicketStatus(inspectedTicket.id, 'In Progress');
+                  setInspectedTicket(null);
+                }}
+                className="flex-1 py-2.5 rounded-full bg-[#dae2ff] text-[#002768] text-[12px] font-semibold cursor-pointer"
+              >
+                Dispatch Crew
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onUpdateTicketStatus(inspectedTicket.id, 'Resolved');
+                  setInspectedTicket(null);
+                }}
+                className="flex-1 py-2.5 rounded-full bg-[#004c25] text-white text-[12px] font-semibold cursor-pointer"
+              >
+                Mark Resolved
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <ImagePreviewModal
+        src={zoomPhoto?.src || null}
+        title={zoomPhoto?.title}
+        subtitle={zoomPhoto?.subtitle}
+        onClose={() => setZoomPhoto(null)}
+      />
     </div>
   );
 }

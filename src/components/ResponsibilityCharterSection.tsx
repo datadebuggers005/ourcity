@@ -1,17 +1,19 @@
 import { useState } from 'react';
-import type { CityName } from '../types/civic';
+import type { CityName, NavScreen } from '../types/civic';
 import type { CivicPledge } from '../utils/firebaseCivic';
 import { Icon } from './Icon';
 
 interface ResponsibilityCharterSectionProps {
   city: CityName;
   ward: string;
+  isAuthenticated?: boolean;
   firebaseReady: boolean;
   firebaseUserUid: string | null;
   pledges: CivicPledge[];
   onGoogleSignIn: () => Promise<void>;
   onAddPledge: (pledgeTitle: string, commitment: string) => Promise<void>;
   onDeletePledge?: (pledgeId: string) => Promise<void>;
+  onNavigate?: (screen: NavScreen) => void;
   compact?: boolean;
 }
 
@@ -45,12 +47,14 @@ const CIVIC_DUTIES = [
 export function ResponsibilityCharterSection({
   city,
   ward,
+  isAuthenticated = false,
   firebaseReady,
   firebaseUserUid,
   pledges,
   onGoogleSignIn,
   onAddPledge,
   onDeletePledge,
+  onNavigate,
   compact = false,
 }: ResponsibilityCharterSectionProps) {
   const [pledgeTitle, setPledgeTitle] = useState(CIVIC_DUTIES[0].title);
@@ -70,21 +74,33 @@ export function ResponsibilityCharterSection({
   };
 
   return (
-    <section className="bg-[#ffffff] rounded-2xl p-4 @2xl:p-5 border border-[#eeeef0] shadow-sm space-y-4">
+    <section
+      id="our-responsibility"
+      className="bg-[#ffffff] rounded-2xl p-4 @2xl:p-6 border border-[#eeeef0] shadow-xs space-y-4"
+    >
       <div className="flex flex-col @xl:flex-row @xl:items-center justify-between gap-2.5">
         <div>
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[#003b95]">
+          <span className="text-[11px] font-semibold text-[#003b95] tracking-wide">
             Shared Civic Charter · {city}
           </span>
-          <h2 className="text-[17px] @2xl:text-[19px] font-bold text-[#1a1c1e] leading-snug">
+          <h2 className="text-[18px] @2xl:text-[21px] font-bold text-[#1a1c1e] leading-snug mt-0.5">
             Our City, Our Responsibility
           </h2>
-          <p className="text-[12px] text-[#434652] mt-0.5">
+          <p className="text-[13px] text-[#434652] mt-0.5">
             Every ward improves faster when residents and municipal teams act together.
           </p>
         </div>
 
-        {!firebaseUserUid ? (
+        {!isAuthenticated ? (
+          <button
+            type="button"
+            onClick={() => (onNavigate ? onNavigate('login') : void onGoogleSignIn())}
+            className="self-start @xl:self-auto px-4 py-2 rounded-full bg-[#003b95] hover:bg-[#002768] text-white text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Icon name="login" className="text-[16px]" />
+            <span>Sign In to Take the Pledge</span>
+          </button>
+        ) : !firebaseUserUid ? (
           <button
             type="button"
             disabled={!firebaseReady}
@@ -92,47 +108,53 @@ export function ResponsibilityCharterSection({
             className="self-start @xl:self-auto px-3.5 py-2 rounded-full bg-[#003b95] hover:bg-[#002768] text-white text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60"
           >
             <Icon name="cloud_sync" className="text-[16px]" />
-            <span>Sign In with Google to Pledge</span>
+            <span>Sync Google to Pledge</span>
           </button>
         ) : (
-          <span className="self-start @xl:self-auto inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#97f7b1]/55 text-[#00210d] text-[11px] font-bold shrink-0">
-            <Icon name="verified" className="text-[14px]" />
-            <span>Firebase Synced</span>
+          <span className="self-start @xl:self-auto inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#004c25] shrink-0">
+            <Icon name="verified" className="text-[16px]" />
+            <span>Charter Synced</span>
           </span>
         )}
       </div>
 
       {/* Four Pillars of Responsibility */}
-      <div className={`grid grid-cols-1 ${compact ? '@2xl:grid-cols-2' : '@2xl:grid-cols-2 @4xl:grid-cols-4'} gap-2.5`}>
+      <div
+        className={`grid grid-cols-1 ${
+          compact ? '@2xl:grid-cols-2' : '@2xl:grid-cols-2 @4xl:grid-cols-4'
+        } gap-3`}
+      >
         {CIVIC_DUTIES.map((duty) => (
           <button
             key={duty.title}
             type="button"
             onClick={() => {
               setPledgeTitle(duty.title);
-              if (!commitment) setCommitment(duty.commitment);
+              if (firebaseUserUid && !commitment) setCommitment(duty.commitment);
             }}
-            className={`text-left p-3 rounded-xl border transition-colors cursor-pointer space-y-1.5 ${
-              pledgeTitle === duty.title
+            className={`text-left p-3.5 rounded-xl border transition-colors cursor-pointer space-y-2 ${
+              pledgeTitle === duty.title && isAuthenticated
                 ? 'border-[#003b95] bg-[#dae2ff]/25'
                 : 'border-[#eeeef0] bg-[#f9f9fc] hover:border-[#b2c5ff]'
             }`}
           >
-            <div className="flex items-center gap-2">
-              <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${duty.tone}`}>
-                <Icon name={duty.icon} className="text-[18px]" />
+            <div className="flex items-center gap-2.5">
+              <div
+                className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${duty.tone}`}
+              >
+                <Icon name={duty.icon} className="text-[19px]" />
               </div>
               <span className="text-[13px] font-bold text-[#1a1c1e] leading-snug">
                 {duty.title}
               </span>
             </div>
-            <p className="text-[11px] text-[#434652] leading-relaxed">{duty.commitment}</p>
+            <p className="text-[12px] text-[#434652] leading-relaxed">{duty.commitment}</p>
           </button>
         ))}
       </div>
 
-      {/* Add Resident Pledge Form */}
-      {firebaseUserUid && (
+      {/* Add Resident Pledge Form (Authenticated + Firebase Synced Only) */}
+      {isAuthenticated && firebaseUserUid && (
         <form onSubmit={handleSubmit} className="bg-[#f3f3f6] rounded-xl p-3 space-y-2.5">
           <div className="flex flex-col @2xl:flex-row gap-2">
             <select
@@ -166,10 +188,10 @@ export function ResponsibilityCharterSection({
         </form>
       )}
 
-      {/* Live Community Pledges */}
-      {pledges.length > 0 && (
+      {/* Live Community Pledges (Authenticated Users Only) */}
+      {isAuthenticated && pledges.length > 0 && (
         <div className="space-y-2">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#747783]">
+          <p className="text-[12px] font-semibold text-[#747783]">
             Community Pledges ({pledges.length})
           </p>
           <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-2">
@@ -181,7 +203,7 @@ export function ResponsibilityCharterSection({
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="text-[12px] font-bold text-[#003b95]">{item.pledgeTitle}</span>
-                    <span className="text-[10px] font-semibold text-[#434652]">
+                    <span className="text-[11px] text-[#434652]">
                       · {item.authorName} ({item.city})
                     </span>
                   </div>
