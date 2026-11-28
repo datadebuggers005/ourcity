@@ -352,6 +352,15 @@ export function saveLocalVolunteerMessage(message: VolunteerMessage): void {
   }
 }
 
+export function deleteLocalVolunteerMessage(id: string): void {
+  try {
+    const current = getLocalVolunteerMessages().filter((m) => m.id !== id);
+    window.localStorage.setItem(VOLUNTEER_MESSAGES_STORAGE_KEY, JSON.stringify(current));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export function getLocalNotifications(): NotificationItem[] {
   try {
     const raw = window.localStorage.getItem(NOTIFICATIONS_STORAGE_KEY);

@@ -17,6 +17,7 @@ import {
   INITIAL_FEED_POSTS,
   INITIAL_JURISDICTIONS,
   INITIAL_TICKETS,
+  INITIAL_VOLUNTEER_MESSAGES,
   STITCH_ASSETS,
 } from '../data/civicData';
 import type {
@@ -857,6 +858,30 @@ export async function seedStarterDataToFirestore(adminUid: string): Promise<{ cr
     }
   }
 
+  // 6. Seed starter Volunteer Hub messages if missing
+  for (const msg of INITIAL_VOLUNTEER_MESSAGES) {
+    const msgId = sanitizeSafeId(msg.id);
+    const msgRef = doc(db, 'volunteerMessages', msgId);
+    const snap = await getDoc(msgRef).catch(() => null);
+    if (!snap || !snap.exists()) {
+      await setDoc(msgRef, {
+        ownerId: adminUid,
+        author: msg.author.slice(0, 80),
+        citizenId: msg.citizenId.slice(0, 24),
+        role: msg.role === 'admin' ? 'admin' : 'citizen',
+        city: normalizeCity(msg.city),
+        ward: msg.ward.slice(0, 100),
+        topic: normalizeTopic(msg.topic),
+        text: msg.text.slice(0, 800),
+        upvotes: Math.max(0, Math.round(msg.upvotes || 0)),
+        timeAgo: msg.timeAgo.slice(0, 40),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      created += 1;
+    }
+  }
+
   return { created };
 }
 
@@ -937,7 +962,12 @@ export async function upvoteFirestoreVolunteerMessage(
   const safeId = sanitizeSafeId(messageId);
   const path = `volunteerMessages/${safeId}`;
   try {
-    await updateDoc(doc(db, 'volunteerMessages', safeId), {
+    const ref = doc(db, 'volunteerMessages', safeId);
+    const snap = await getDoc(ref).catch(() => null);
+    if (!snap || !snap.exists()) {
+      return;
+    }
+    await updateDoc(ref, {
       upvotes: Math.max(0, Math.round(nextUpvotes)),
       updatedAt: serverTimestamp(),
     });
@@ -1039,7 +1069,12 @@ export async function updateFirestoreNotificationState(
   const safeId = sanitizeSafeId(notificationId);
   const path = `notifications/${safeId}`;
   try {
-    await updateDoc(doc(db, 'notifications', safeId), {
+    const ref = doc(db, 'notifications', safeId);
+    const snap = await getDoc(ref).catch(() => null);
+    if (!snap || !snap.exists()) {
+      return;
+    }
+    await updateDoc(ref, {
       ...updates,
       updatedAt: serverTimestamp(),
     });

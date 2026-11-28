@@ -40,6 +40,7 @@ import { AppShell } from './components/AppShell';
 import { Icon } from './components/Icon';
 import {
   clearLocalAuthSession,
+  deleteLocalVolunteerMessage,
   getLocalAuthSession,
   getLocalFeedPosts,
   getLocalNotifications,
@@ -126,6 +127,7 @@ const SCREEN_TO_PATH: Record<NavScreen, string> = {
   'ai-analyzer': '/ai-analyzer',
   'report-issue': '/report',
   status: '/status',
+  'volunteer-hub': '/volunteer-hub',
   'admin-console': '/admin',
   'cities-hub': '/cities',
   notifications: '/notifications',
@@ -509,15 +511,21 @@ export default function App() {
       const ticketCode = `OC-${codeNum}`;
       const dept =
         payload.department ||
-        (payload.category === 'Water'
-          ? 'Water Department'
+        (payload.category === 'Water' || payload.category === 'Drainage'
+          ? 'Water & Hydraulic Works'
           : payload.category === 'Fires'
             ? 'Municipal Fire Services'
             : payload.category === 'Lighting' || payload.category === 'Electricity'
               ? 'Grid & Streetlighting'
               : payload.category === 'Waste'
                 ? 'Sanitation Squad'
-                : 'Roads & Infrastructure');
+                : payload.category === 'Women Safety'
+                  ? 'Women Safety & Rapid Patrol Wing'
+                  : payload.category === 'Traffic'
+                    ? 'Traffic Control & Smart Signals'
+                    : payload.category === 'Transportation'
+                      ? 'Public Transport & Mobility Authority'
+                      : 'Roads & Infrastructure');
       const resolvedWard = payload.ward || 'Ward 1';
 
       const newTicket: CivicTicket = {
@@ -569,7 +577,13 @@ export default function App() {
               ? 'Lighting'
               : payload.category === 'Waste'
                 ? 'Waste'
-                : 'Water';
+                : payload.category === 'Women Safety'
+                  ? 'Women Safety'
+                  : payload.category === 'Traffic'
+                    ? 'Traffic'
+                    : payload.category === 'Transportation'
+                      ? 'Transportation'
+                      : 'Water';
 
       const newPost: FeedPost = {
         id: `post-${Date.now()}`,
@@ -660,12 +674,12 @@ export default function App() {
 
       saveLocalTicket(newTicket);
       if (firebaseUserUid) {
-        void createFirestoreTicket(firebaseUserUid, user.city, newTicket);
-        void createFirestoreFeedPost(firebaseUserUid, newPost);
+        void createFirestoreTicket(firebaseUserUid, user.city, newTicket).catch(() => {});
+        void createFirestoreFeedPost(firebaseUserUid, newPost).catch(() => {});
         void updateFirestoreUserProfile(firebaseUserUid, {
           points: user.points + 25,
           complaintsCount: user.complaintsCount + 1,
-        });
+        }).catch(() => {});
       }
       safeJsonFetch('/api/tickets', {
         method: 'POST',
@@ -696,15 +710,21 @@ export default function App() {
       const randomNum = Math.floor(1000 + (Date.now() % 8999));
       const ticketCode = `#ANON-${randomNum}`;
       const dept =
-        payload.category === 'Water'
+        payload.category === 'Water' || payload.category === 'Drainage'
           ? 'Water & Hydraulic Works'
-          : payload.category === 'Fires'
+          : payload.category === 'Fires' || payload.category === 'Electricity'
             ? 'Fire & Grid Safety Wing'
             : payload.category === 'Lighting'
               ? 'Grid & Streetlighting'
               : payload.category === 'Waste'
                 ? 'Sanitation Squad'
-                : 'Roads & Infrastructure';
+                : payload.category === 'Women Safety'
+                  ? 'Women Safety & Rapid Patrol Wing'
+                  : payload.category === 'Traffic'
+                    ? 'Traffic Control & Smart Signals'
+                    : payload.category === 'Transportation'
+                      ? 'Public Transport & Mobility Authority'
+                      : 'Roads & Infrastructure';
 
       const newTicket: CivicTicket = {
         id: `anon-${Date.now()}`,
@@ -739,7 +759,13 @@ export default function App() {
               ? 'Lighting'
               : payload.category === 'Waste'
                 ? 'Waste'
-                : 'Water';
+                : payload.category === 'Women Safety'
+                  ? 'Women Safety'
+                  : payload.category === 'Traffic'
+                    ? 'Traffic'
+                    : payload.category === 'Transportation'
+                      ? 'Transportation'
+                      : 'Water';
 
       const newAnonPost: FeedPost = {
         id: `post-anon-${Date.now()}`,
@@ -952,27 +978,28 @@ export default function App() {
 
   const handleUpvoteVolunteerMessage = useCallback(
     (id: string) => {
-      let nextUpvotes = 0;
+      const target = volunteerMessages.find((m) => m.id === id);
+      const nextLiked = !(target?.liked);
+      const nextUpvotes = Math.max(0, (target?.upvotes ?? 0) + (nextLiked ? 1 : -1));
       setVolunteerMessages((prev) =>
         prev.map((m) => {
           if (m.id !== id) return m;
-          const liked = !m.liked;
-          nextUpvotes = Math.max(0, m.upvotes + (liked ? 1 : -1));
-          const updated = { ...m, liked, upvotes: nextUpvotes };
+          const updated = { ...m, liked: nextLiked, upvotes: nextUpvotes };
           saveLocalVolunteerMessage(updated);
           return updated;
         })
       );
-      if (firebaseUserUid) {
+      if (firebaseUserUid && target) {
         void upvoteFirestoreVolunteerMessage(id, nextUpvotes).catch(() => {});
       }
     },
-    [firebaseUserUid]
+    [firebaseUserUid, volunteerMessages]
   );
 
   const handleDeleteVolunteerMessage = useCallback(
     (id: string) => {
       setVolunteerMessages((prev) => prev.filter((m) => m.id !== id));
+      deleteLocalVolunteerMessage(id);
       if (firebaseUserUid) {
         void deleteFirestoreVolunteerMessage(id).catch(() => {});
       }

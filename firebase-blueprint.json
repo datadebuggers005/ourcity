@@ -120,7 +120,7 @@
         },
         "category": {
           "type": "string",
-          "enum": ["Water", "Potholes", "Fires", "Lighting", "Waste", "Drainage", "Road", "Electricity"]
+          "enum": ["Water", "Potholes", "Fires", "Lighting", "Waste", "Drainage", "Road", "Electricity", "Women Safety", "Traffic", "Transportation"]
         },
         "city": {
           "type": "string",
@@ -269,7 +269,7 @@
         },
         "category": {
           "type": "string",
-          "enum": ["Water", "Potholes", "Fires", "Lighting", "Waste"]
+          "enum": ["Water", "Potholes", "Fires", "Lighting", "Waste", "Women Safety", "Traffic", "Transportation"]
         },
         "description": {
           "type": "string",
@@ -514,6 +514,167 @@
         }
       },
       "required": ["uid", "grantedAt"]
+    },
+    "VolunteerMessage": {
+      "title": "Volunteer Hub Chat Message",
+      "description": "Community ideas, opinions, volunteer drives, and problem discussions.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "citizenId": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "role": {
+          "type": "string",
+          "enum": ["citizen", "admin"]
+        },
+        "city": {
+          "type": "string",
+          "enum": ["Mumbai", "Pune", "New Delhi", "Bengaluru"]
+        },
+        "ward": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "topic": {
+          "type": "string",
+          "enum": ["Idea", "Opinion", "Volunteer Help", "Problem Discussion"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800
+        },
+        "upvotes": {
+          "type": "number"
+        },
+        "timeAgo": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "author", "city", "topic", "text", "upvotes", "createdAt", "updatedAt"]
+    },
+    "CivicNotification": {
+      "title": "Civic Resolution Notification",
+      "description": "Real-time hazard alert and admin resolution notification.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Water", "Potholes", "Fires"]
+        },
+        "unread": {
+          "type": "boolean"
+        },
+        "feedbackSubmitted": {
+          "type": "boolean"
+        },
+        "ticketId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "ticketCode": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "targetCitizenId": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "title", "createdAt", "updatedAt"]
+    },
+    "TicketFeedback": {
+      "title": "Ticket Resolution Feedback",
+      "description": "Citizen rating, tags, and comments after a municipal complaint is resolved.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ticketId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "ticketCode": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "ticketTitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "citizenId": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "authorName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "rating": {
+          "type": "number"
+        },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "comment": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "rating", "comment", "createdAt"]
     }
   },
   "firestore": {
@@ -548,6 +709,18 @@
     "/admins/{adminUid}": {
       "schema": { "$ref": "#/entities/AdminRosterEntry" },
       "description": "Municipal administrator roster."
+    },
+    "/volunteerMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/VolunteerMessage" },
+      "description": "Volunteer Hub ideas, opinions, and community discussions."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/CivicNotification" },
+      "description": "Resolution and real-time area alert notifications."
+    },
+    "/ticketFeedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/TicketFeedback" },
+      "description": "Citizen feedback submitted after complaint resolution."
     }
   }
 }

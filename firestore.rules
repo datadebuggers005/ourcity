@@ -573,7 +573,8 @@ service cloud.firestore {
 
     // Volunteer Hub chat messages (logged-in community ideas, opinions & problem discussions)
     match /volunteerMessages/{messageId} {
-      allow get, list: if isSignedIn() && isValidId(messageId);
+      allow get: if isSignedIn() && isValidId(messageId);
+      allow list: if isSignedIn();
       allow create: if isVerifiedUser() &&
         isValidId(messageId) &&
         incoming().ownerId == request.auth.uid &&
@@ -607,7 +608,8 @@ service cloud.firestore {
 
     // Resolution & civic notifications
     match /notifications/{notificationId} {
-      allow get, list: if isSignedIn();
+      allow get: if isSignedIn() && isValidId(notificationId);
+      allow list: if isSignedIn();
       allow create: if isVerifiedUser() &&
         isValidId(notificationId) &&
         incoming().title is string &&
@@ -618,6 +620,8 @@ service cloud.firestore {
         (isAdmin() || incoming().ownerId == request.auth.uid);
       allow update: if isVerifiedUser() &&
         isValidId(notificationId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly(['unread', 'feedbackSubmitted', 'updatedAt']);
       allow delete: if isAdmin() && isValidId(notificationId);
@@ -625,7 +629,8 @@ service cloud.firestore {
 
     // Citizen resolution feedback for solved complaints
     match /ticketFeedback/{feedbackId} {
-      allow get, list: if isSignedIn();
+      allow get: if isSignedIn() && isValidId(feedbackId);
+      allow list: if isSignedIn();
       allow create: if isVerifiedUser() &&
         isValidId(feedbackId) &&
         incoming().ownerId == request.auth.uid &&

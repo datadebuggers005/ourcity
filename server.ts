@@ -451,7 +451,7 @@ app.post('/api/analyze-hazard', async (req, res) => {
       `User category hint: ${categoryHint || 'Auto-detect'}.`,
       `Reported sector/location: ${location || 'Sector 4, City Center'}.`,
       'Inspect the photo carefully and return structured municipal triage findings:',
-      '- category: one of "Water", "Potholes", "Fires", "Lighting", "Waste", "Electricity"',
+      '- category: one of "Water", "Potholes", "Fires", "Lighting", "Waste", "Electricity", "Women Safety", "Traffic", "Transportation"',
       '- hazardTitle: concise 4-8 word municipal issue title',
       '- confidence: integer 65 to 99 representing visual confidence percentage',
       '- severity: one of "Low", "Medium", "High", "Critical"',
