@@ -233,7 +233,7 @@ export function AnonymousSosScreen({
               <>
                 <button
                   type="button"
-                  onClick={() => onNavigate('landing')}
+                  onClick={() => onNavigate('home')}
                   className="px-3.5 py-1.5 rounded-full bg-[#eeeef0] hover:bg-[#e2e2e5] text-[#434652] text-[12px] font-semibold cursor-pointer"
                 >
                   Back Home

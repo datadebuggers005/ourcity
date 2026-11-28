@@ -1,4 +1,5 @@
 export type NavScreen =
+  | 'home'
   | 'landing'
   | 'feed'
   | 'live-map'

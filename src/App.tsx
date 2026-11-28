@@ -87,6 +87,7 @@ import {
   type CivicPledge,
   type SiteConfigData,
 } from './utils/firebaseCivic';
+import { HomePortalScreen } from './screens/HomePortalScreen';
 import { LandingScreen } from './screens/LandingScreen';
 import { FeedScreen } from './screens/FeedScreen';
 import { LiveMapScreen } from './screens/LiveMapScreen';
@@ -105,6 +106,7 @@ import {
 } from './screens/OnboardingAndAuthScreens';
 
 const PUBLIC_SCREENS: readonly NavScreen[] = [
+  'home',
   'landing',
   'onboarding',
   'sos-dispatcher',
@@ -112,8 +114,40 @@ const PUBLIC_SCREENS: readonly NavScreen[] = [
   'register',
 ];
 
+const SCREEN_TO_PATH: Record<NavScreen, string> = {
+  home: '/',
+  landing: '/landing',
+  onboarding: '/how-it-works',
+  'sos-dispatcher': '/report-anonymously',
+  login: '/login',
+  register: '/register',
+  feed: '/feed',
+  'live-map': '/map',
+  'ai-analyzer': '/ai-analyzer',
+  'report-issue': '/report',
+  status: '/status',
+  'admin-console': '/admin',
+  'cities-hub': '/cities',
+  notifications: '/notifications',
+  profile: '/profile',
+};
+
+function resolveScreenFromLocation(): NavScreen {
+  if (typeof window === 'undefined') return 'home';
+  const rawHash = window.location.hash.replace(/^#/, '').replace(/\/+$/, '');
+  const rawPath = window.location.pathname.replace(/\/+$/, '') || '/';
+  const candidate = rawHash.startsWith('/') ? rawHash : rawPath;
+
+  for (const [screen, path] of Object.entries(SCREEN_TO_PATH) as Array<[NavScreen, string]>) {
+    if (path !== '/' && (candidate === path || candidate.endsWith(path))) {
+      return screen;
+    }
+  }
+  return 'home';
+}
+
 export default function App() {
-  const [activeScreen, setActiveScreen] = useState<NavScreen>('landing');
+  const [activeScreen, setActiveScreen] = useState<NavScreen>(() => resolveScreenFromLocation());
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [user, setUser] = useState<UserProfile>(INITIAL_USER_PROFILE);
   const [posts, setPosts] = useState<FeedPost[]>(() => {
@@ -340,24 +374,47 @@ export default function App() {
     }, 3200);
   }, []);
 
+  const syncUrlToScreen = useCallback((screen: NavScreen) => {
+    if (typeof window === 'undefined') return;
+    const targetPath = SCREEN_TO_PATH[screen] || '/';
+    if (window.location.pathname !== targetPath || window.location.hash) {
+      window.history.pushState({ screen }, '', targetPath);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onPopOrHash = () => {
+      setActiveScreen(resolveScreenFromLocation());
+    };
+    window.addEventListener('popstate', onPopOrHash);
+    window.addEventListener('hashchange', onPopOrHash);
+    return () => {
+      window.removeEventListener('popstate', onPopOrHash);
+      window.removeEventListener('hashchange', onPopOrHash);
+    };
+  }, []);
+
   const handleNavigate = useCallback(
     (screen: NavScreen) => {
       if (!isAuthenticated && !PUBLIC_SCREENS.includes(screen)) {
         setActiveScreen('login');
+        syncUrlToScreen('login');
         showToast('Please sign in or create an account to access the portal.');
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
       if (screen === 'admin-console' && !isAdmin) {
         setActiveScreen('feed');
+        syncUrlToScreen('feed');
         showToast('Only verified Admin accounts can inspect all municipal reports.');
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
       setActiveScreen(screen);
+      syncUrlToScreen(screen);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [isAuthenticated, isAdmin, showToast]
+    [isAuthenticated, isAdmin, showToast, syncUrlToScreen]
   );
 
   const handleSignOut = useCallback(() => {
@@ -367,10 +424,11 @@ export default function App() {
     setFirebaseUserUid(null);
     setPledges([]);
     setUser(INITIAL_USER_PROFILE);
-    setActiveScreen('landing');
+    setActiveScreen('home');
+    syncUrlToScreen('home');
     showToast('Signed out safely.');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [showToast]);
+  }, [showToast, syncUrlToScreen]);
 
   const handleCityChange = useCallback(
     (city: CityName) => {
@@ -1121,12 +1179,31 @@ export default function App() {
       onCityChange={handleCityChange}
       unreadNotifications={unreadNotifications}
     >
+      {effectiveScreen === 'home' && (
+        <HomePortalScreen
+          user={user}
+          isAuthenticated={isAuthenticated}
+          resolvedCount={resolvedCount}
+          posts={posts}
+          firebaseReady={firebaseReady}
+          firebaseUserUid={firebaseUserUid}
+          pledges={pledges}
+          siteConfig={siteConfig}
+          onGoogleSignIn={handleGoogleSignInVoid}
+          onAddPledge={handleAddPledge}
+          onDeletePledge={handleDeletePledge}
+          onNavigate={handleNavigate}
+          onSignOut={handleSignOut}
+        />
+      )}
+
       {effectiveScreen === 'landing' && (
         <LandingScreen
           user={user}
           isAuthenticated={isAuthenticated}
           resolvedCount={resolvedCount}
           posts={posts}
+          jurisdictions={jurisdictions}
           firebaseReady={firebaseReady}
           firebaseUserUid={firebaseUserUid}
           pledges={pledges}
