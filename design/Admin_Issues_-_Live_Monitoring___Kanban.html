@@ -1,0 +1,538 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"><meta content="mobile_tab" name="shell-type"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "inverse-primary": "#b2c5ff", "surface-container-lowest": "#ffffff", "surface-tint": "#315ab4", "on-tertiary-container": "#62c07f", "surface-container": "#eeeef0", "secondary-container": "#ff955d", "tertiary-container": "#004c25", "on-secondary": "#ffffff", "on-primary-fixed-variant": "#0e419b", "on-primary-container": "#8cabff", "on-secondary-fixed-variant": "#793100", "on-tertiary-fixed": "#00210d", "tertiary-fixed-dim": "#7cda96", "on-surface-variant": "#434652", "on-error-container": "#93000a", "tertiary-fixed": "#97f7b1", "on-surface": "#1a1c1e", "on-primary-fixed": "#001847", "secondary-fixed-dim": "#ffb691", "on-tertiary": "#ffffff", "on-background": "#1a1c1e", "inverse-on-surface": "#f0f0f3", "on-tertiary-fixed-variant": "#005229", "surface-container-highest": "#e2e2e5", "secondary": "#994614", "on-error": "#ffffff", "outline-variant": "#c4c6d4", "surface": "#f9f9fc", "on-secondary-fixed": "#341100", "primary": "#002768", "primary-container": "#003b95", "error": "#ba1a1a", "outline": "#747783", "on-secondary-container": "#742e00", "primary-fixed-dim": "#b2c5ff", "background": "#f9f9fc", "error-container": "#ffdad6", "secondary-fixed": "#ffdbcb", "surface-variant": "#e2e2e5", "surface-dim": "#dadadc", "on-primary": "#ffffff", "surface-bright": "#f9f9fc", "inverse-surface": "#2f3133", "surface-container-high": "#e8e8ea", "surface-container-low": "#f3f3f6", "tertiary": "#003317", "primary-fixed": "#dae2ff" }, borderRadius: { "DEFAULT": "1rem", "lg": "2rem", "xl": "3rem", "full": "9999px" }, spacing: { "space-md": "1rem", "space-xs": "0.25rem", "margin": "1rem", "space-xl": "1.5rem", "space-lg": "1.25rem", "gutter": "1rem", "space-sm": "0.5rem" }, fontFamily: { "body-sm": ["Plus Jakarta Sans"], "headline-sm": ["Plus Jakarta Sans"], "body-lg": ["Plus Jakarta Sans"], "label-lg": ["Plus Jakarta Sans"], "headline-lg": ["Plus Jakarta Sans"], "label-md": ["Plus Jakarta Sans"], "label-sm": ["Plus Jakarta Sans"], "headline-md": ["Plus Jakarta Sans"], "headline-xl": ["Plus Jakarta Sans"], "body-md": ["Plus Jakarta Sans"] }, fontSize: { "body-sm": ["12px", { lineHeight: "16px", fontWeight: "400" }], "headline-sm": ["18px", { lineHeight: "24px", fontWeight: "600" }], "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }], "label-lg": ["14px", { lineHeight: "20px", letterSpacing: "0.01em", fontWeight: "600" }], "headline-lg": ["24px", { lineHeight: "32px", letterSpacing: "-0.015em", fontWeight: "700" }], "label-md": ["12px", { lineHeight: "16px", letterSpacing: "0.02em", fontWeight: "600" }], "label-sm": ["11px", { lineHeight: "14px", letterSpacing: "0.04em", fontWeight: "700" }], "headline-md": ["20px", { lineHeight: "28px", letterSpacing: "-0.01em", fontWeight: "600" }], "headline-xl": ["32px", { lineHeight: "40px", letterSpacing: "-0.02em", fontWeight: "700" }], "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }] } } } }</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head><body class="bg-surface font-body-md text-body-md text-on-surface flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 bg-surface-container-lowest/95 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe"><div class="h-16 px-gutter flex items-center justify-between"><div class="flex items-center gap-2"><img alt="Our City Logo" class="h-8 w-auto object-contain rounded-DEFAULT" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCL0pscxul1uF7P0fsDVgGQs3HcW86OQn8KLd2aM5CSnPX2l5wLywGpJKNPfE6YaKkezzBONFVBX_uRC5hf03rmCF3ECPkK4WJAYdPr3f-eyoimPPmKDMZRvsJh-ew0uSPX7t7w7e3yV5RKJkXUdFXov0Ype7IOi84gZJjpXf2TIhDe85OHSZ-MaW9FOL7xsUCR0briKNOf6CnddOZ5-eb2YO3xFEYV-dsU98zS_zOH_uunA7lmqbShgw"><div class="flex flex-col"><span class="text-[11px] font-bold text-outline tracking-wider uppercase leading-none">Our City</span><span class="font-label-lg text-label-lg font-bold text-on-surface leading-tight flex items-center gap-1">Admin Console <span class="material-symbols-outlined text-[16px] text-primary">verified</span></span></div></div><div class="flex items-center gap-2"><div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm shadow-xs"><span class="w-1.5 h-1.5 rounded-full bg-tertiary-fixed-dim animate-pulse"></span><span class="font-semibold">Admin Mode</span><span class="opacity-75">· Ward 1-4</span></div><button aria-label="Notifications" class="relative w-9 h-9 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-low transition-colors"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-error"></span></button><a class="relative w-9 h-9 flex items-center justify-center p-0.5 rounded-full ring-2 ring-primary/20 shrink-0" data-path="profile" href="#"><img alt="Admin Profile" class="w-7 h-7 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA-xCX2LE9-zYgI7Krsd8zxdyedI8z2kzzX1E2L4fdfjVtH59XtW3nyp13FcsekCnoyKeqF87rsTS9ZY3IT0bbNe5EmwSH9YYjq7r1xrznUP6RNyOqL_zAwoY4m07blGdkxBQszKl0_GThLrF7IZTIABqKY0-jIih8v5IWWmGo23zp03GHyw9AFeNoeChCNo08gA5dAN6UUZHcxmMAdZl9hWyYKgCYcbbF8Eg9CcXFB"><span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-primary flex items-center justify-center text-on-primary text-[8px]"><span class="material-symbols-outlined text-[10px]">shield</span></span></a></div></div></header><main class="flex-1 flex flex-col relative w-full pt-16 pb-28 bg-surface"><div class="flex flex-col w-full pb-6">
+<!-- Sub-nav / Mode Control Bar -->
+<div class="px-margin pt-space-sm pb-space-sm bg-surface-container-low shadow-sm">
+<div class="flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-xs bg-surface-container-lowest px-space-sm py-1.5 rounded-full shadow-sm">
+<span class="material-symbols-outlined text-[18px] text-primary">location_on</span>
+<button class="flex items-center gap-1 font-label-md text-label-md text-on-surface" id="city-selector-btn">
+<span>Mumbai</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span>
+</button>
+</div>
+<div class="flex items-center gap-1.5">
+<button class="px-space-sm py-1.5 rounded-full bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm hover:text-on-surface transition-colors">
+          CITIZEN
+        </button>
+<button class="px-space-sm py-1.5 rounded-full bg-primary-container text-on-primary font-label-sm text-label-sm flex items-center gap-1 shadow-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary-fixed animate-pulse"></span>
+          LOCAL MODE
+        </button>
+</div>
+</div>
+</div>
+<!-- Live Inset Map Status Card -->
+<div class="px-margin pt-space-md">
+<div class="bg-surface-container-lowest rounded-lg p-space-md shadow-sm overflow-hidden flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="relative flex h-2.5 w-2.5">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-tertiary-container opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-on-tertiary-container"></span>
+</span>
+<span class="font-label-sm text-label-sm text-on-tertiary-container uppercase tracking-wider">Happening right now</span>
+</div>
+<button class="font-label-sm text-label-sm text-primary flex items-center gap-0.5 hover:underline">
+<span>View Map</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</button>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Explore Ward Issues &amp; Resolution Status</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Sector 4, City Center jurisdiction · Live monitoring active</p>
+</div>
+<!-- Stylized Interactive Inset Map Preview -->
+<div class="relative w-full h-44 rounded-DEFAULT overflow-hidden shadow-inner group">
+<div class="w-full h-full bg-cover bg-center transition-transform duration-700 group-hover:scale-105" data-location="Fort, Mumbai, Maharashtra, India" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAgyu7I_2TxEcIgAaLaEkBlnmisHiG7Tss7i_g5vfgwqwyKWbI8eWaoNaiRHqvColPBOpZvxP_VqS9C8fMHxWok6ADqI_SOKlWxkTT7oRRzRIgLOQHt8e_Ew1V8mH4PTwvfQHoy56GIdgZwr-HQQCw84xLqpetZrIMP1GPnnvGtabO8_OevqYmRtl6X7gHBYmIY_EfSsH7NnnGKAVwRlYzbnAPjoNwzjF9eESEnkhke');"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-primary/60 via-transparent to-primary/10 pointer-events-none"></div>
+<!-- Live Route & Pickup Points Overlay simulation -->
+<div class="absolute inset-0 p-space-sm flex flex-col justify-between pointer-events-none">
+<div class="flex justify-between items-start">
+<span class="px-2 py-0.5 rounded-full bg-surface-container-lowest/90 backdrop-blur-md text-on-surface font-label-sm text-label-sm flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-[12px] text-primary">layers</span> Ward 1-4 Grid
+            </span>
+<div class="flex items-center gap-1 bg-surface-container-lowest/90 backdrop-blur-md px-2 py-0.5 rounded-full shadow-sm text-on-surface font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[12px] text-tertiary">radar</span> GPS Live
+            </div>
+</div>
+<div class="flex items-center justify-between text-on-primary">
+<div class="flex items-center gap-1.5 bg-primary/80 backdrop-blur-md px-space-sm py-1 rounded-full">
+<span class="material-symbols-outlined text-[14px] text-secondary-fixed">route</span>
+<span class="font-label-sm text-label-sm">Patrol Crew 02 active</span>
+</div>
+<div class="w-7 h-7 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center shadow-md">
+<span class="material-symbols-outlined text-[16px]">navigation</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Status Metrics Counter Tiles -->
+<div class="grid grid-cols-3 gap-space-xs pt-1">
+<div class="bg-surface-container-low rounded-DEFAULT p-space-sm flex flex-col items-center justify-center text-center">
+<div class="flex items-center gap-1 mb-1">
+<span class="w-2 h-2 rounded-full bg-error"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Not Started</span>
+</div>
+<span class="font-headline-lg text-headline-lg text-on-surface">1</span>
+</div>
+<div class="bg-surface-container-low rounded-DEFAULT p-space-sm flex flex-col items-center justify-center text-center">
+<div class="flex items-center gap-1 mb-1">
+<span class="w-2 h-2 rounded-full bg-surface-tint"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Working</span>
+</div>
+<span class="font-headline-lg text-headline-lg text-on-surface">0</span>
+</div>
+<div class="bg-surface-container-low rounded-DEFAULT p-space-sm flex flex-col items-center justify-center text-center">
+<div class="flex items-center gap-1 mb-1">
+<span class="w-2 h-2 rounded-full bg-on-tertiary-container"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Done</span>
+</div>
+<span class="font-headline-lg text-headline-lg text-on-surface">0</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Search & View Toggle Filter Bar -->
+<div class="px-margin pt-space-lg flex flex-col gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="flex-1 flex items-center bg-surface-container-lowest px-space-sm py-2 rounded-full shadow-sm">
+<span class="material-symbols-outlined text-outline text-[20px] mr-2">search</span>
+<input class="w-full bg-transparent font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:outline-none" id="ticket-search-input" placeholder="Search ticket ID, tag, or assignee..." type="text">
+<button class="hidden text-outline hover:text-on-surface" id="search-clear-btn">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</div>
+<div class="flex items-center bg-surface-container-highest p-1 rounded-full shadow-inner">
+<button class="px-space-sm py-1 rounded-full bg-surface-container-lowest text-primary shadow-sm font-label-sm text-label-sm flex items-center gap-1 transition-all" id="view-kanban-btn">
+<span class="material-symbols-outlined text-[16px]">view_kanban</span>
+<span>Kanban</span>
+</button>
+<button class="px-space-sm py-1 rounded-full text-on-surface-variant font-label-sm text-label-sm flex items-center gap-1 transition-all hover:text-on-surface" id="view-table-btn">
+<span class="material-symbols-outlined text-[16px]">table_rows</span>
+<span>Table</span>
+</button>
+</div>
+</div>
+<!-- Quick Filter Tags -->
+<div class="flex items-center gap-space-xs overflow-x-auto no-scrollbar py-0.5">
+<button class="filter-chip active px-3 py-1 rounded-full bg-primary text-on-primary font-label-sm text-label-sm shrink-0" data-filter="all">All Wards</button>
+<button class="filter-chip px-3 py-1 rounded-full bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm shadow-sm shrink-0" data-filter="Ward 1">Ward 1</button>
+<button class="filter-chip px-3 py-1 rounded-full bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm shadow-sm shrink-0" data-filter="Ward 2">Ward 2</button>
+<button class="filter-chip px-3 py-1 rounded-full bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm shadow-sm shrink-0" data-filter="Ward 3">Ward 3</button>
+<button class="filter-chip px-3 py-1 rounded-full bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm shadow-sm shrink-0" data-filter="Ward 4">Ward 4</button>
+</div>
+</div>
+<!-- Kanban Column Selector Tabs (Mobile Quick Nav) -->
+<div class="px-margin pt-space-md">
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm shrink-0 shadow-sm active:scale-95 transition-transform" onclick="scrollToColumn('col-submitted')">
+<span class="w-2 h-2 rounded-full bg-error"></span>
+<span>Submitted</span>
+<span class="px-1.5 py-0.2 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm">3</span>
+</button>
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm shrink-0 shadow-sm active:scale-95 transition-transform" onclick="scrollToColumn('col-progress')">
+<span class="w-2 h-2 rounded-full bg-surface-tint"></span>
+<span>In Progress</span>
+<span class="px-1.5 py-0.2 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">2</span>
+</button>
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm shrink-0 shadow-sm active:scale-95 transition-transform" onclick="scrollToColumn('col-resolved')">
+<span class="w-2 h-2 rounded-full bg-on-tertiary-container"></span>
+<span>Resolved</span>
+<span class="px-1.5 py-0.2 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">1</span>
+</button>
+</div>
+</div>
+<!-- Full Multi-Column Kanban Board (Horizontally scrollable with snap on mobile) -->
+<div class="mt-space-sm flex gap-space-md overflow-x-auto px-margin snap-x snap-mandatory scroll-smooth no-scrollbar" id="kanban-container">
+<!-- COLUMN 1: Submitted -->
+<div class="w-[82vw] max-w-[340px] shrink-0 snap-start flex flex-col gap-space-sm bg-surface-container-low rounded-lg p-space-md" id="col-submitted">
+<div class="flex items-center justify-between pb-1">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-error"></span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Submitted</h3>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-highest font-label-sm text-label-sm text-on-surface-variant font-bold">3</span>
+</div>
+<button class="text-on-surface-variant hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">more_horiz</span>
+</button>
+</div>
+<div class="flex flex-col gap-space-sm">
+<!-- Card 1 -->
+<div class="issue-card bg-surface-container-lowest rounded-DEFAULT p-space-md shadow-sm flex flex-col gap-space-xs" data-assignee="Riya" data-id="OC-8063" data-tag="Road" data-ward="Ward 1">
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm font-semibold tracking-wide">OC-8063</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span> SUBMITTED
+            </span>
+</div>
+<div class="mt-1">
+<h4 class="font-label-lg text-label-lg text-on-surface leading-snug">Potholes / Damaged Road</h4>
+<div class="flex items-center gap-2 mt-1 text-on-surface-variant font-body-sm text-body-sm">
+<span class="flex items-center gap-0.5"><span class="material-symbols-outlined text-[14px]">signpost</span>Ward 1</span>
+<span>•</span>
+<span class="flex items-center gap-0.5"><span class="material-symbols-outlined text-[14px]">near_me</span>3.1 km</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-2 mt-1 border-t-0 bg-surface-container-low/50 rounded-DEFAULT p-2">
+<span class="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm">Road</span>
+<div class="flex items-center gap-1.5">
+<img class="w-6 h-6 rounded-full object-cover shadow-xs" data-alt="Close up profile portrait of Indian municipal officer Riya wearing an official sky blue blazer smiling confidently in an office setting with warm diffuse light." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAsaNUINSbFnziX3j4vFXCaj4RKlrsh6VhIuqXd4fNl0joOOnSG6PjwX3hd2DOcVxKFIMblABzJMccGkc85lHSphUiY3befTeMwKl3i3A-kTgU2ZJKWx-sKy_xjHf60lToqZOwjH0VOaziP8_bhMB4IjWyk3k3BxYgeFxd_1tgj-oHW8rJd4xvHscUuvP5eiUxJXM9WOLrcQfWEbX9BNN9YNC8QHIm7pBJBUE4HsYzU">
+<span class="font-label-sm text-label-sm text-on-surface">Riya</span>
+</div>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="issue-card bg-surface-container-lowest rounded-DEFAULT p-space-md shadow-sm flex flex-col gap-space-xs" data-assignee="Amit" data-id="OC-8064" data-tag="Water" data-ward="Ward 2">
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm font-semibold tracking-wide">OC-8064</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span> SUBMITTED
+            </span>
+</div>
+<div class="mt-1">
+<h4 class="font-label-lg text-label-lg text-on-surface leading-snug">Pipe Leakage</h4>
+<div class="flex items-center gap-2 mt-1 text-on-surface-variant font-body-sm text-body-sm">
+<span class="flex items-center gap-0.5"><span class="material-symbols-outlined text-[14px]">signpost</span>Ward 2</span>
+<span>•</span>
+<span class="flex items-center gap-0.5"><span class="material-symbols-outlined text-[14px]">near_me</span>1.5 km</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-2 mt-1 border-t-0 bg-surface-container-low/50 rounded-DEFAULT p-2">
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">Water</span>
+<div class="flex items-center gap-1.5">
+<img class="w-6 h-6 rounded-full object-cover shadow-xs" data-alt="Portrait photo of Indian municipal utility inspector Amit smiling in uniform with hard hat and reflective vest outdoors in bright daylight." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCsMdLYQrQs00J2WM1BaFVDPi1J_rHv2FINulLaCRHF86cMqiElKtc9UQyJikEYqGIMtLazqmLpAvW_cGhVGoFIPjdTcZvCGlpLZr4HUFZxGg14IcYK5MiloTSy94tm8H5zgjlUJwngRmMPQ2EznpfQwlhgnUN6z8FzM7uI_Wsef3r2w7lRu7nrm9MH3O8X9wenApcF_Er5S8hVQvqGPwdUX3uY5fDDx3OCJvRAFlhs">
+<span class="font-label-sm text-label-sm text-on-surface">Amit</span>
+</div>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="issue-card bg-surface-container-lowest rounded-DEFAULT p-space-md shadow-sm flex flex-col gap-space-xs" data-assignee="Pooja" data-id="OC-8065" data-tag="Garbage" data-ward="Ward 3">
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm font-semibold tracking-wide">OC-8065</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span> SUBMITTED
+            </span>
+</div>
+<div class="mt-1">
+<h4 class="font-label-lg text-label-lg text-on-surface leading-snug">Garbage Dump</h4>
+<div class="flex items-center gap-2 mt-1 text-on-surface-variant font-body-sm text-body-sm">
+<span class="flex items-center gap-0.5"><span class="material-symbols-outlined text-[14px]">signpost</span>Ward 3</span>
+<span>•</span>
+<span class="flex items-center gap-0.5"><span class="material-symbols-outlined text-[14px]">near_me</span>0.8 km</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-2 mt-1 border-t-0 bg-surface-container-low/50 rounded-DEFAULT p-2">
+<span class="px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-sm text-label-sm">Garbage</span>
+<div class="flex items-center gap-1.5">
+<img class="w-6 h-6 rounded-full object-cover shadow-xs" data-alt="Warm friendly headshot portrait of Pooja an urban sanitation manager with glasses smiling in municipal team gear against clean urban background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCzR72WYnbrCs8W3zJYMTA6Wfht_wOfKmF2vmuYpvxzyYMCJWWr-MWqCm9qLYLbuNQPlqfC5yD56oOZzi5s1tw-z_5N5IHJnexvo8-MkRYHcnW3gzhOjrnM1iZytMfl6fpTf7fgRbKQkNCpIKjxKjnW9o22omHJaS5gXFPKoUMoerYmLlr--NV_N9GT92numziyxSR-Zn2HGfKoAmJk4aAiZXipJmqK12K42GBFXf7q">
+<span class="font-label-sm text-label-sm text-on-surface">Pooja</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- COLUMN 2: In Progress -->
+<div class="w-[82vw] max-w-[340px] shrink-0 snap-start flex flex-col gap-space-sm bg-surface-container-low rounded-lg p-space-md" id="col-progress">
+<div class="flex items-center justify-between pb-1">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-surface-tint"></span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">In Progress</h3>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-highest font-label-sm text-label-sm text-on-surface-variant font-bold">2</span>
+</div>
+<button class="text-on-surface-variant hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">more_horiz</span>
+</button>
+</div>
+<div class="flex flex-col gap-space-sm">
+<!-- Card 4 -->
+<div class="issue-card bg-surface-container-lowest rounded-DEFAULT p-space-md shadow-sm flex flex-col gap-space-xs" data-assignee="Rahul" data-id="OC-8066" data-tag="Drainage" data-ward="Ward 1">
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm font-semibold tracking-wide">OC-8066</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span> IN PROGRESS
+            </span>
+</div>
+<div class="mt-1">
+<h4 class="font-label-lg text-label-lg text-on-surface leading-snug">Blocked Drain</h4>
+<div class="flex items-center gap-2 mt-1 text-on-surface-variant font-body-sm text-body-sm">
+<span class="flex items-center gap-0.5"><span class="material-symbols-outlined text-[14px]">signpost</span>Ward 1</span>
+<span>•</span>
+<span class="flex items-center gap-0.5"><span class="material-symbols-outlined text-[14px]">near_me</span>2.0 km</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-2 mt-1 border-t-0 bg-surface-container-low/50 rounded-DEFAULT p-2">
+<span class="px-2 py-0.5 rounded-full bg-surface-variant text-on-surface-variant font-label-sm text-label-sm">Drainage</span>
+<div class="flex items-center gap-1.5">
+<img class="w-6 h-6 rounded-full object-cover shadow-xs" data-alt="Headshot of civil engineer Rahul in a yellow high-visibility safety coat holding a tablet on a modern street in Mumbai." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDBcxBKiuZNvp69_WDW8Ebz946sPrvq6udmCK03H-fzIU66-hhu_EYaKskJkjve_esg6tzQ8wr5iAjSTXtIb9Lg9pVmW6f3NrhqyTridYrYUzLyc1cmNlvMLPN3yXZYy8DgdH-72OWd2GUd0PshYmdEKeAfFbTFYm-MayAPe-vvqFGWjhwaMlmslH6Ul1pFwnxeiTfDSLKsWZZk44a-Pukxl97SSVDfSMdf7vWsTVZW">
+<span class="font-label-sm text-label-sm text-on-surface">Rahul</span>
+</div>
+</div>
+</div>
+<!-- Card 5 -->
+<div class="issue-card bg-surface-container-lowest rounded-DEFAULT p-space-md shadow-sm flex flex-col gap-space-xs" data-assignee="Sneha" data-id="OC-8067" data-tag="Streetlight" data-ward="Ward 4">
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm font-semibold tracking-wide">OC-8067</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span> IN PROGRESS
+            </span>
+</div>
+<div class="mt-1">
+<h4 class="font-label-lg text-label-lg text-on-surface leading-snug">Dark Streetlight</h4>
+<div class="flex items-center gap-2 mt-1 text-on-surface-variant font-body-sm text-body-sm">
+<span class="flex items-center gap-0.5"><span class="material-symbols-outlined text-[14px]">signpost</span>Ward 4</span>
+<span>•</span>
+<span class="flex items-center gap-0.5"><span class="material-symbols-outlined text-[14px]">near_me</span>4.2 km</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-2 mt-1 border-t-0 bg-surface-container-low/50 rounded-DEFAULT p-2">
+<span class="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm">Streetlight</span>
+<div class="flex items-center gap-1.5">
+<img class="w-6 h-6 rounded-full object-cover shadow-xs" data-alt="Professional studio portrait of electrical technician Sneha with a warm welcoming smile wearing blue workwear against soft background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBqIMmEmw4D0Hw4r9gFyS0EiceRpkPqB6YgVAxfEqK9TIpjiEsoUJA5JrU2jiEIZLyy9MDJHym8_JvDvMQLKnfVbq04MoCStAc54YwevtZLAzLzqXU8WpUeJgbaN3yZWM1SCn3zNFNkndssStZO3n6A10vrtQP1gTOeFoqFlls7FVlUbyaCEzNjCStARY_IJyYdA0hk7uiyoKuU7xxIFfe_2oXsXXxAeqcKneW7F6rr">
+<span class="font-label-sm text-label-sm text-on-surface">Sneha</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- COLUMN 3: Resolved -->
+<div class="w-[82vw] max-w-[340px] shrink-0 snap-start flex flex-col gap-space-sm bg-surface-container-low rounded-lg p-space-md" id="col-resolved">
+<div class="flex items-center justify-between pb-1">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-on-tertiary-container"></span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Resolved</h3>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-highest font-label-sm text-label-sm text-on-surface-variant font-bold">1</span>
+</div>
+<button class="text-on-surface-variant hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">more_horiz</span>
+</button>
+</div>
+<div class="flex flex-col gap-space-sm">
+<!-- Card 6 -->
+<div class="issue-card bg-surface-container-lowest rounded-DEFAULT p-space-md shadow-sm flex flex-col gap-space-xs" data-assignee="Vikram" data-id="OC-8068" data-tag="Drainage" data-ward="Ward 2">
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm font-semibold tracking-wide">OC-8068</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> RESOLVED
+            </span>
+</div>
+<div class="mt-1">
+<h4 class="font-label-lg text-label-lg text-on-surface leading-snug line-through text-on-surface-variant/80">Overflowing Manhole</h4>
+<div class="flex items-center gap-2 mt-1 text-on-surface-variant font-body-sm text-body-sm">
+<span class="flex items-center gap-0.5"><span class="material-symbols-outlined text-[14px]">signpost</span>Ward 2</span>
+<span>•</span>
+<span class="flex items-center gap-0.5"><span class="material-symbols-outlined text-[14px]">near_me</span>1.1 km</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-2 mt-1 border-t-0 bg-surface-container-low/50 rounded-DEFAULT p-2">
+<span class="px-2 py-0.5 rounded-full bg-surface-variant text-on-surface-variant font-label-sm text-label-sm">Drainage</span>
+<div class="flex items-center gap-1.5">
+<img class="w-6 h-6 rounded-full object-cover shadow-xs" data-alt="Portrait photo of Vikram a senior public works coordinator with mustache wearing a crisp civic service shirt smiling broadly." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBBgVCH-FC5FiKL770hcIJpDV-lPmW178PLzXPN4UpUUitATYneIU2Nnwwi63zLYm6TB0JHpTPihgspk-qOr4Yo8HvSpYucDReTdnxfePsr_aQMj2kM3r7cAcQBjoWq5EiaRrlvgM9sgtLJ9LiGbqQzHZFHlJol9uh4GxF4jCo01tTZXoMcKbZqbQr5t5VIlCIhJeopHED0LhlFp1PwaIRptRUgtkNeqhLWng_8bhFB">
+<span class="font-label-sm text-label-sm text-on-surface">Vikram</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Alternate Table View Container (Hidden by default, activated via toggle) -->
+<div class="hidden px-margin mt-space-md" id="table-container">
+<div class="bg-surface-container-lowest rounded-lg shadow-sm overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left font-body-sm text-body-sm">
+<thead class="bg-surface-container text-on-surface-variant font-label-sm text-label-sm uppercase">
+<tr>
+<th class="py-3 px-3">Ticket</th>
+<th class="py-3 px-3">Issue Title</th>
+<th class="py-3 px-3">Ward</th>
+<th class="py-3 px-3">Assignee</th>
+<th class="py-3 px-3">Status</th>
+</tr>
+</thead>
+<tbody class="divide-y-0 text-on-surface" id="table-body">
+<tr class="table-row-item hover:bg-surface-container-low/60 transition-colors" data-assignee="Riya" data-id="OC-8063" data-tag="Road" data-ward="Ward 1">
+<td class="py-3 px-3 font-semibold">OC-8063</td>
+<td class="py-3 px-3">Potholes / Damaged Road</td>
+<td class="py-3 px-3">Ward 1</td>
+<td class="py-3 px-3">Riya</td>
+<td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm">Submitted</span></td>
+</tr>
+<tr class="table-row-item hover:bg-surface-container-low/60 transition-colors" data-assignee="Amit" data-id="OC-8064" data-tag="Water" data-ward="Ward 2">
+<td class="py-3 px-3 font-semibold">OC-8064</td>
+<td class="py-3 px-3">Pipe Leakage</td>
+<td class="py-3 px-3">Ward 2</td>
+<td class="py-3 px-3">Amit</td>
+<td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm">Submitted</span></td>
+</tr>
+<tr class="table-row-item hover:bg-surface-container-low/60 transition-colors" data-assignee="Pooja" data-id="OC-8065" data-tag="Garbage" data-ward="Ward 3">
+<td class="py-3 px-3 font-semibold">OC-8065</td>
+<td class="py-3 px-3">Garbage Dump</td>
+<td class="py-3 px-3">Ward 3</td>
+<td class="py-3 px-3">Pooja</td>
+<td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm">Submitted</span></td>
+</tr>
+<tr class="table-row-item hover:bg-surface-container-low/60 transition-colors" data-assignee="Rahul" data-id="OC-8066" data-tag="Drainage" data-ward="Ward 1">
+<td class="py-3 px-3 font-semibold">OC-8066</td>
+<td class="py-3 px-3">Blocked Drain</td>
+<td class="py-3 px-3">Ward 1</td>
+<td class="py-3 px-3">Rahul</td>
+<td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">In Progress</span></td>
+</tr>
+<tr class="table-row-item hover:bg-surface-container-low/60 transition-colors" data-assignee="Sneha" data-id="OC-8067" data-tag="Streetlight" data-ward="Ward 4">
+<td class="py-3 px-3 font-semibold">OC-8067</td>
+<td class="py-3 px-3">Dark Streetlight</td>
+<td class="py-3 px-3">Ward 4</td>
+<td class="py-3 px-3">Sneha</td>
+<td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">In Progress</span></td>
+</tr>
+<tr class="table-row-item hover:bg-surface-container-low/60 transition-colors" data-assignee="Vikram" data-id="OC-8068" data-tag="Drainage" data-ward="Ward 2">
+<td class="py-3 px-3 font-semibold">OC-8068</td>
+<td class="py-3 px-3 line-through text-on-surface-variant">Overflowing Manhole</td>
+<td class="py-3 px-3">Ward 2</td>
+<td class="py-3 px-3">Vikram</td>
+<td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">Resolved</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<!-- Interactive Client-side Script for Kanban / Table Toggles & Filters -->
+<script>
+    function scrollToColumn(columnId) {
+      const el = document.getElementById(columnId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
+      }
+    }
+
+    const kanbanBtn = document.getElementById('view-kanban-btn');
+    const tableBtn = document.getElementById('view-table-btn');
+    const kanbanContainer = document.getElementById('kanban-container');
+    const tableContainer = document.getElementById('table-container');
+
+    kanbanBtn.addEventListener('click', () => {
+      kanbanBtn.classList.add('bg-surface-container-lowest', 'text-primary', 'shadow-sm');
+      kanbanBtn.classList.remove('text-on-surface-variant');
+      tableBtn.classList.remove('bg-surface-container-lowest', 'text-primary', 'shadow-sm');
+      tableBtn.classList.add('text-on-surface-variant');
+      kanbanContainer.classList.remove('hidden');
+      tableContainer.classList.add('hidden');
+    });
+
+    tableBtn.addEventListener('click', () => {
+      tableBtn.classList.add('bg-surface-container-lowest', 'text-primary', 'shadow-sm');
+      tableBtn.classList.remove('text-on-surface-variant');
+      kanbanBtn.classList.remove('bg-surface-container-lowest', 'text-primary', 'shadow-sm');
+      kanbanBtn.classList.add('text-on-surface-variant');
+      kanbanContainer.classList.add('hidden');
+      tableContainer.classList.remove('hidden');
+    });
+
+    // Ward Filtering
+    const filterChips = document.querySelectorAll('.filter-chip');
+    const issueCards = document.querySelectorAll('.issue-card');
+    const tableRows = document.querySelectorAll('.table-row-item');
+
+    filterChips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        filterChips.forEach(c => {
+          c.classList.remove('bg-primary', 'text-on-primary');
+          c.classList.add('bg-surface-container-lowest', 'text-on-surface-variant', 'shadow-sm');
+        });
+        chip.classList.add('bg-primary', 'text-on-primary');
+        chip.classList.remove('bg-surface-container-lowest', 'text-on-surface-variant', 'shadow-sm');
+
+        const ward = chip.getAttribute('data-filter');
+        applyFilter(ward, document.getElementById('ticket-search-input').value.toLowerCase());
+      });
+    });
+
+    // Search Input Filtering
+    const searchInput = document.getElementById('ticket-search-input');
+    const searchClear = document.getElementById('search-clear-btn');
+
+    searchInput.addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase();
+      if (q.length > 0) {
+        searchClear.classList.remove('hidden');
+      } else {
+        searchClear.classList.add('hidden');
+      }
+      const activeWard = document.querySelector('.filter-chip.bg-primary')?.getAttribute('data-filter') || 'all';
+      applyFilter(activeWard, q);
+    });
+
+    searchClear.addEventListener('click', () => {
+      searchInput.value = '';
+      searchClear.classList.add('hidden');
+      const activeWard = document.querySelector('.filter-chip.bg-primary')?.getAttribute('data-filter') || 'all';
+      applyFilter(activeWard, '');
+    });
+
+    function applyFilter(ward, query) {
+      issueCards.forEach(card => {
+        const cardWard = card.getAttribute('data-ward');
+        const cardId = card.getAttribute('data-id').toLowerCase();
+        const cardTag = card.getAttribute('data-tag').toLowerCase();
+        const cardAssignee = card.getAttribute('data-assignee').toLowerCase();
+        
+        const matchesWard = (ward === 'all' || cardWard === ward);
+        const matchesQuery = !query || cardId.includes(query) || cardTag.includes(query) || cardAssignee.includes(query);
+
+        if (matchesWard && matchesQuery) {
+          card.classList.remove('hidden');
+        } else {
+          card.classList.add('hidden');
+        }
+      });
+
+      tableRows.forEach(row => {
+        const rowWard = row.getAttribute('data-ward');
+        const rowId = row.getAttribute('data-id').toLowerCase();
+        const rowTag = row.getAttribute('data-tag').toLowerCase();
+        const rowAssignee = row.getAttribute('data-assignee').toLowerCase();
+
+        const matchesWard = (ward === 'all' || rowWard === ward);
+        const matchesQuery = !query || rowId.includes(query) || rowTag.includes(query) || rowAssignee.includes(query);
+
+        if (matchesWard && matchesQuery) {
+          row.classList.remove('hidden');
+        } else {
+          row.classList.add('hidden');
+        }
+      });
+    }
+  </script>
+</div></main><div class="fixed bottom-24 right-margin z-40"><a class="flex items-center gap-space-xs bg-primary-container text-on-primary pl-space-md pr-space-lg py-space-sm rounded-full shadow-[0_8px_24px_rgba(0,59,149,0.24)] hover:bg-primary active:scale-95 transition-all" data-path="report-issue" href="#"><span class="material-symbols-outlined text-[20px]">add_circle</span><span class="font-label-lg text-label-lg">Report Issue</span></a></div><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-2px_12px_rgba(0,0,0,0.05)]" data-active-classes="text-primary-container font-label-md"><div class="flex justify-around items-center h-20 px-space-xs"><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] gap-space-xs text-on-surface-variant transition-colors hover:text-on-surface" data-path="feed" href="#"><span class="material-symbols-outlined text-[22px]">dynamic_feed</span><span class="font-label-sm text-label-sm">Feed</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] gap-space-xs text-error transition-colors hover:opacity-80" data-path="sos-dispatcher" href="#"><div class="relative flex items-center justify-center"><span class="material-symbols-outlined text-[24px]">warning</span><span class="absolute -top-1 -right-1 flex h-2 w-2 rounded-full bg-error"></span></div><span class="font-label-sm text-label-sm text-error">SOS</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] gap-space-xs text-on-surface-variant transition-colors hover:text-on-surface" data-path="admin-console" href="#"><span class="material-symbols-outlined text-[22px]">admin_panel_settings</span><span class="font-label-sm text-label-sm">Admin</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] gap-space-xs text-on-surface-variant transition-colors hover:text-on-surface" data-path="cities-hub" href="#"><span class="material-symbols-outlined text-[22px]">location_city</span><span class="font-label-sm text-label-sm">Cities</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] gap-space-xs text-on-surface-variant transition-colors hover:text-on-surface" data-path="profile" href="#"><span class="material-symbols-outlined text-[22px]">account_circle</span><span class="font-label-sm text-label-sm">Profile</span></a></div></nav>
+
+</body></html>

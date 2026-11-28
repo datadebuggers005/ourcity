@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Create Account | Our City - Citizen &amp; Municipal Portal</title>
+<!-- Tailwind CSS CDN with forms and container queries plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Font Awesome for clean civic icons -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet"/>
+<!-- Tailwind Configuration -->
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            civic: {
+              50: '#F0F5FD',
+              100: '#E2ECFC',
+              500: '#1D6CE5',
+              600: '#0B4FB9',
+              primary: '#003B95',
+              dark: '#002561',
+              accent: '#E36E09',
+              success: '#0E9F6E'
+            }
+          },
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+<!-- BEGIN: Custom Styles -->
+<style data-purpose="custom-layout">
+    body {
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+    
+    /* Device frame simulator setup for mobile presentation */
+    .mobile-screen-wrapper {
+      max-width: 410px;
+      min-height: 100vh;
+      margin: 0 auto;
+      box-shadow: 0 10px 30px -10px rgba(0, 37, 97, 0.12);
+      background-color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Smooth transition for active role selection */
+    .role-card-active {
+      border-color: #003B95;
+      background-color: #F0F5FD;
+      box-shadow: 0 4px 12px -2px rgba(0, 59, 149, 0.12);
+    }
+  </style>
+<!-- END: Custom Styles -->
+</head>
+<body class="min-h-screen bg-slate-100 flex justify-center items-start sm:py-6">
+<!-- BEGIN: Main Mobile Viewport Container (iOS 390px spec) -->
+<div class="mobile-screen-wrapper w-full bg-white relative pb-8">
+<!-- BEGIN: iOS Status Bar Mockup -->
+<div class="w-full pt-3 px-6 flex justify-between items-center text-xs font-semibold text-slate-800 tracking-tight" data-purpose="ios-status-bar">
+<span>9:41</span>
+<div class="flex items-center space-x-1.5 text-slate-700">
+<i class="fa-solid fa-signal text-[11px]"></i>
+<i class="fa-solid fa-wifi text-[11px]"></i>
+<i class="fa-solid fa-battery-full text-sm"></i>
+</div>
+</div>
+<!-- END: iOS Status Bar Mockup -->
+<!-- BEGIN: PreAuth Header Section -->
+<header class="px-5 pt-3 pb-2 flex items-center justify-between border-b border-slate-100" data-purpose="navigation-header">
+<!-- Back Button -->
+<button aria-label="Go back" class="w-10 h-10 -ml-1 rounded-full flex items-center justify-center text-slate-700 hover:bg-slate-100 active:scale-95 transition-all" type="button">
+<i class="fa-solid fa-arrow-left text-lg"></i>
+</button>
+<!-- Center Title -->
+<h1 class="text-base font-bold text-slate-900 tracking-tight">Create Account</h1>
+<!-- Help / Info Button -->
+<button aria-label="Civic Assistance" class="w-10 h-10 -mr-1 rounded-full flex items-center justify-center text-slate-400 hover:text-civic-primary transition-colors" type="button">
+<i class="fa-regular fa-circle-question text-lg"></i>
+</button>
+</header>
+<!-- END: PreAuth Header Section -->
+<main class="flex-1 px-5 pt-3">
+<!-- BEGIN: Brand Identity Logo Banner -->
+<div class="flex flex-col items-center justify-center pt-2 pb-4" data-purpose="brand-logo-section">
+<div class="w-40 h-auto flex items-center justify-center">
+<img alt="Our City - Our City, Our Responsibility" class="w-full object-contain drop-shadow-sm max-h-24" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAOjdqdY_nk6Cfx_ELp7mnItDh2WhTy70tMi9ER7tJVNzqMNEU3mt3JrLmqtU8pvQ8cpYbW56Z1cU_YNZ1Ph5SdnEMWCmBu7KWBzNpRdHqoR5MqNGXhsnjIhiyLAkQuvJAenvmTAZ7Oihir14R9Wg619pMO1QbGRwS7s13oqc1WNupMohbDuGrp_d-3rE2N6dm7I6Jpl7WKy3POqMFdNpXvg67F9Nq1niazYt8dcjGgZ2M9XSLEbz9h3Q"/>
+</div>
+<p class="text-xs font-medium text-slate-500 mt-1 text-center">
+          Citizen Governance &amp; Integrated Civic Delivery System
+        </p>
+</div>
+<!-- END: Brand Identity Logo Banner -->
+<!-- BEGIN: Account Role Selection -->
+<section class="mb-5" data-purpose="role-selector">
+<label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">
+          Select Registration Profile
+        </label>
+<div class="grid grid-cols-2 gap-2.5">
+<!-- Citizen Option -->
+<div class="role-card-active border-2 rounded-xl p-3 cursor-pointer transition-all duration-200 relative flex flex-col justify-between" id="role-citizen-card" onclick="switchRole('citizen')">
+<div class="flex items-center justify-between mb-1.5">
+<div class="w-8 h-8 rounded-lg bg-blue-100 text-civic-primary flex items-center justify-center text-sm">
+<i class="fa-solid fa-house-chimney-user"></i>
+</div>
+<span class="text-civic-primary text-base" id="citizen-check">
+<i class="fa-solid fa-circle-check"></i>
+</span>
+</div>
+<div>
+<p class="text-xs font-bold text-slate-900 leading-tight">Resident / Citizen</p>
+<p class="text-[11px] text-slate-500 mt-1 leading-snug">Report issues, track ward resolutions &amp; civic votes.</p>
+</div>
+</div>
+<!-- Municipal Staff / Admin Option -->
+<div class="border border-slate-200 bg-white rounded-xl p-3 cursor-pointer transition-all duration-200 relative flex flex-col justify-between hover:border-slate-300" id="role-admin-card" onclick="switchRole('admin')">
+<div class="flex items-center justify-between mb-1.5">
+<div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center text-sm">
+<i class="fa-solid fa-building-columns"></i>
+</div>
+<span class="text-slate-300 text-base hidden" id="admin-check">
+<i class="fa-solid fa-circle-check"></i>
+</span>
+</div>
+<div>
+<div class="flex items-center space-x-1">
+<p class="text-xs font-bold text-slate-900 leading-tight">Staff / Admin</p>
+<span class="text-[9px] bg-slate-100 text-slate-600 font-semibold px-1 rounded">GOV</span>
+</div>
+<p class="text-[11px] text-slate-500 mt-1 leading-snug">Officer passkey &amp; municipal roster required.</p>
+</div>
+</div>
+</div>
+</section>
+<!-- END: Account Role Selection -->
+<!-- BEGIN: Registration Form -->
+<form action="#" class="space-y-3.5" data-purpose="registration-form" method="POST" onsubmit="event.preventDefault();">
+<!-- Full Name Field -->
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1" for="fullName">
+            Full Name <span class="text-rose-500">*</span>
+</label>
+<div class="relative">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+<i class="fa-regular fa-user text-sm"></i>
+</div>
+<input class="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-civic-primary/20 focus:border-civic-primary text-slate-800 placeholder-slate-400 transition-colors" id="fullName" name="fullName" placeholder="e.g. Rajesh Sharma" required="" type="text"/>
+</div>
+</div>
+<!-- Mobile Number & Instant OTP Field -->
+<div>
+<div class="flex justify-between items-center mb-1">
+<label class="block text-xs font-semibold text-slate-700" for="mobilePhone">
+              Mobile Number <span class="text-rose-500">*</span>
+</label>
+<span class="inline-flex items-center text-[11px] font-semibold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-full border border-emerald-200">
+<i class="fa-solid fa-bolt-lightning text-[10px] mr-1 text-emerald-500"></i> Instant OTP
+            </span>
+</div>
+<div class="relative flex">
+<!-- Country Code Addon -->
+<div class="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-slate-200 bg-slate-100 text-slate-600 text-xs font-medium">
+<span class="mr-1.5">🇮🇳</span> +91
+            </div>
+<input class="w-full pl-3.5 pr-20 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-r-xl focus:bg-white focus:ring-2 focus:ring-civic-primary/20 focus:border-civic-primary text-slate-800 placeholder-slate-400 transition-colors" id="mobilePhone" maxlength="10" name="mobilePhone" pattern="[0-9]{10}" placeholder="98765 43210" required="" type="tel"/>
+<button class="absolute right-1.5 top-1.5 bottom-1.5 px-2.5 text-xs font-semibold text-civic-primary hover:text-civic-dark bg-blue-50/80 hover:bg-blue-100 rounded-lg transition-colors flex items-center" type="button">
+              Send OTP
+            </button>
+</div>
+</div>
+<!-- Dynamic Official Staff Token (Hidden by default, shown for Staff/Admin) -->
+<div class="hidden" id="admin-token-container">
+<label class="block text-xs font-semibold text-slate-700 mb-1" for="staffToken">
+            Municipal Officer ID / Token <span class="text-rose-500">*</span>
+</label>
+<div class="relative">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-amber-600">
+<i class="fa-solid fa-id-badge text-sm"></i>
+</div>
+<input class="w-full pl-10 pr-3.5 py-2.5 text-sm bg-amber-50/30 border border-amber-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-amber-500/20 focus:border-amber-600 text-slate-800 placeholder-slate-400 transition-colors" id="staffToken" name="staffToken" placeholder="e.g. BMC-ENG-2026-994" type="text"/>
+</div>
+</div>
+<!-- Email Address Field -->
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1" for="emailAddress" id="email-label">
+            Email Address <span class="text-slate-400 font-normal">(Personal / Aadhaar linked)</span>
+</label>
+<div class="relative">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+<i class="fa-regular fa-envelope text-sm"></i>
+</div>
+<input class="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-civic-primary/20 focus:border-civic-primary text-slate-800 placeholder-slate-400 transition-colors" id="emailAddress" name="emailAddress" placeholder="citizen@example.com" required="" type="email"/>
+</div>
+</div>
+<!-- City & Ward Selection Dropdown -->
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1" for="cityWard">
+            Civic Jurisdiction &amp; Ward <span class="text-rose-500">*</span>
+</label>
+<div class="relative">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+<i class="fa-solid fa-map-location-dot text-sm"></i>
+</div>
+<select class="w-full pl-10 pr-9 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-civic-primary/20 focus:border-civic-primary text-slate-800 transition-colors appearance-none cursor-pointer" id="cityWard" name="cityWard" required="">
+<option disabled="" selected="" value="">Select your city &amp; local ward</option>
+<option value="mumbai-ward-a">Mumbai · Ward A (Colaba / Fort / Marine Lines)</option>
+<option value="mumbai-ward-d">Mumbai · Ward D (Malabar Hill / Grant Road)</option>
+<option value="mumbai-ward-k">Mumbai · Ward K-West (Andheri West / Juhu)</option>
+<option value="pune-ward-04">Pune · Ward 04 (Shivajinagar / Model Colony)</option>
+<option value="delhi-ndmc-01">New Delhi · NDMC Zone 1 (Connaught Place)</option>
+<option value="bengaluru-bbmp-east">Bengaluru · BBMP East (Indiranagar / Halasuru)</option>
+</select>
+<div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
+<i class="fa-solid fa-chevron-down text-xs"></i>
+</div>
+</div>
+</div>
+<!-- Create Password with Strength Indicator -->
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1" for="userPassword">
+            Create Password <span class="text-rose-500">*</span>
+</label>
+<div class="relative">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+<i class="fa-solid fa-lock text-sm"></i>
+</div>
+<input class="w-full pl-10 pr-10 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-civic-primary/20 focus:border-civic-primary text-slate-800 placeholder-slate-400 transition-colors" id="userPassword" name="userPassword" required="" type="password" value="SecurePass@2026"/>
+<button class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600" type="button">
+<i class="fa-regular fa-eye-slash text-sm"></i>
+</button>
+</div>
+<!-- Password Strength Meter Bar -->
+<div class="mt-2 space-y-1">
+<div class="flex items-center justify-between text-[11px]">
+<span class="text-slate-500 font-medium">Security Rating:</span>
+<span class="text-emerald-600 font-bold tracking-wide">Strong</span>
+</div>
+<div class="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden flex gap-1">
+<div class="h-full w-1/3 bg-emerald-500 rounded-full"></div>
+<div class="h-full w-1/3 bg-emerald-500 rounded-full"></div>
+<div class="h-full w-1/3 bg-emerald-500 rounded-full"></div>
+</div>
+</div>
+</div>
+<!-- BEGIN: Consent & Privacy Protocol Callout -->
+<section class="pt-1.5 space-y-3" data-purpose="legal-consent">
+<!-- Terms Checkbox -->
+<div class="flex items-start">
+<div class="flex items-center h-5">
+<input checked="" class="w-4 h-4 text-civic-primary focus:ring-civic-primary/30 border-slate-300 rounded cursor-pointer" id="charterAgree" name="charterAgree" required="" type="checkbox"/>
+</div>
+<div class="ml-2.5 text-xs leading-snug">
+<label class="text-slate-600" for="charterAgree">
+                I agree to the <a class="text-civic-primary font-semibold hover:underline" href="#">Civic Charter</a> &amp; <a class="text-civic-primary font-semibold hover:underline" href="#">Privacy Protection Protocol</a>.
+              </label>
+</div>
+</div>
+<!-- Privacy Shield Callout Box -->
+<div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 flex items-start space-x-2.5">
+<div class="text-civic-primary mt-0.5 text-sm">
+<i class="fa-solid fa-shield-halved"></i>
+</div>
+<div class="text-[11px] leading-relaxed text-slate-500">
+<span class="font-semibold text-slate-700">Zero-trace citizen data protection</span> &amp; 256-bit encrypted municipal records. Your personal identity remains anonymous during public grievance logging.
+            </div>
+</div>
+</section>
+<!-- END: Consent & Privacy Protocol Callout -->
+<!-- BEGIN: Action Button -->
+<div class="pt-2">
+<button class="w-full bg-civic-primary hover:bg-civic-dark active:bg-blue-950 text-white font-semibold py-3.5 px-4 rounded-xl shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center space-x-2 text-sm tracking-wide" type="submit">
+<span>Create Account &amp; Continue</span>
+<i class="fa-solid fa-arrow-right text-xs"></i>
+</button>
+</div>
+<!-- END: Action Button -->
+</form>
+<!-- END: Registration Form -->
+<!-- BEGIN: Bottom Switcher -->
+<footer class="mt-6 pt-3 border-t border-slate-100 text-center" data-purpose="auth-switcher">
+<p class="text-xs text-slate-600">
+          Already have an account? 
+          <a class="font-bold text-civic-primary hover:text-civic-dark underline ml-1" href="#">
+            Sign In
+          </a>
+</p>
+<p class="text-[10px] text-slate-400 mt-2">
+          Municipal E-Governance Initiative · Version 4.2
+        </p>
+</footer>
+<!-- END: Bottom Switcher -->
+</main>
+</div>
+<!-- END: Main Mobile Viewport Container -->
+<!-- BEGIN: Interactive Role Switcher JavaScript -->
+<script data-purpose="role-switch-handler">
+    function switchRole(role) {
+      const citizenCard = document.getElementById('role-citizen-card');
+      const adminCard = document.getElementById('role-admin-card');
+      const citizenCheck = document.getElementById('citizen-check');
+      const adminCheck = document.getElementById('admin-check');
+      const adminTokenBox = document.getElementById('admin-token-container');
+      const emailLabel = document.getElementById('email-label');
+      const emailInput = document.getElementById('emailAddress');
+
+      if (role === 'admin') {
+        // Update Card Styles
+        citizenCard.classList.remove('role-card-active');
+        citizenCard.classList.add('border-slate-200', 'bg-white');
+        citizenCheck.classList.add('hidden');
+
+        adminCard.classList.add('role-card-active');
+        adminCard.classList.remove('border-slate-200', 'bg-white');
+        adminCheck.classList.remove('hidden');
+
+        // Reveal Admin Specific Inputs
+        adminTokenBox.classList.remove('hidden');
+        emailLabel.innerHTML = 'Official Email Address <span class="text-rose-500">* (.gov.in / municipal.org)</span>';
+        emailInput.placeholder = 'officer@mcgm.gov.in';
+      } else {
+        // Revert to Citizen Style
+        adminCard.classList.remove('role-card-active');
+        adminCard.classList.add('border-slate-200', 'bg-white');
+        adminCheck.classList.add('hidden');
+
+        citizenCard.classList.add('role-card-active');
+        citizenCard.classList.remove('border-slate-200', 'bg-white');
+        citizenCheck.classList.remove('hidden');
+
+        // Hide Admin Specific Inputs
+        adminTokenBox.classList.add('hidden');
+        emailLabel.innerHTML = 'Email Address <span class="text-slate-400 font-normal">(Personal / Aadhaar linked)</span>';
+        emailInput.placeholder = 'citizen@example.com';
+      }
+    }
+  </script>
+<!-- END: Interactive Role Switcher JavaScript -->
+</body></html>
