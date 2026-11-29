@@ -95,13 +95,13 @@ export function StatusScreen({
 
   return (
     <div className="flex flex-col w-full gap-4 pb-6">
-      {/* 1. AI Analyzer Status Banner */}
+      {/* 1. Reports Status Banner */}
       <section
-        aria-label="AI Analyzer Status"
+        aria-label="Reports Status"
         className="bg-[#dae2ff]/65 rounded-2xl p-3.5 @2xl:p-4 shadow-sm border border-[#b2c5ff]/50 flex items-start gap-3"
       >
         <div className="w-10 h-10 rounded-xl bg-[#003b95] text-white flex items-center justify-center shrink-0 shadow-sm">
-          <Icon name="memory" filled className="text-[22px]" />
+          <Icon name="fact_check" filled className="text-[22px]" />
         </div>
         <div className="flex flex-col gap-1 min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -131,11 +131,11 @@ export function StatusScreen({
             </button>
             <button
               type="button"
-              onClick={() => onNavigate('ai-analyzer')}
+              onClick={() => onNavigate('report-issue')}
               className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#004c25] hover:underline cursor-pointer"
             >
-              <Icon name="neurology" className="text-[15px]" />
-              <span>Open AI Photo Analyzer</span>
+              <Icon name="add_circle" className="text-[15px]" />
+              <span>File New Report</span>
             </button>
             {isAdmin && (
               <button

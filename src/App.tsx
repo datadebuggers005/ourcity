@@ -203,6 +203,11 @@ export default function App() {
         ward: savedSession.user.ward,
         citizenId: savedSession.user.citizenId,
       }));
+      setActiveScreen((prev) =>
+        prev === 'login' || prev === 'register' || prev === 'onboarding' || prev === 'home'
+          ? 'feed'
+          : prev
+      );
     }
   }, []);
 
@@ -264,6 +269,22 @@ export default function App() {
       }
 
       setFirebaseUserUid(fbUser.uid);
+      const isPhoneOnly = fbUser.providerData.every((p) => p.providerId === 'phone');
+      setActiveScreen((prev) => {
+        if (prev === 'login' || prev === 'onboarding' || prev === 'home') {
+          if (typeof window !== 'undefined') {
+            window.history.replaceState({ screen: 'feed' }, '', '/feed');
+          }
+          return 'feed';
+        }
+        if (prev === 'register' && !isPhoneOnly) {
+          if (typeof window !== 'undefined') {
+            window.history.replaceState({ screen: 'feed' }, '', '/feed');
+          }
+          return 'feed';
+        }
+        return prev;
+      });
       let isAdminUser = false;
       try {
         const synced = await syncFirebaseUserProfile(fbUser, user.city, user.ward);
@@ -398,22 +419,37 @@ export default function App() {
 
   const handleNavigate = useCallback(
     (screen: NavScreen) => {
-      if (!isAuthenticated && !PUBLIC_SCREENS.includes(screen)) {
+      const normalizedTarget: NavScreen =
+        screen === 'ai-analyzer' ? 'report-issue' : screen;
+
+      if (!isAuthenticated && !PUBLIC_SCREENS.includes(normalizedTarget)) {
         setActiveScreen('login');
         syncUrlToScreen('login');
         showToast('Please sign in or create an account to access the portal.');
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
-      if (screen === 'admin-console' && !isAdmin) {
+      if (
+        isAuthenticated &&
+        (normalizedTarget === 'login' ||
+          normalizedTarget === 'register' ||
+          normalizedTarget === 'onboarding' ||
+          normalizedTarget === 'home')
+      ) {
+        setActiveScreen('feed');
+        syncUrlToScreen('feed');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      if (normalizedTarget === 'admin-console' && !isAdmin) {
         setActiveScreen('feed');
         syncUrlToScreen('feed');
         showToast('Only verified Admin accounts can inspect all municipal reports.');
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
-      setActiveScreen(screen);
-      syncUrlToScreen(screen);
+      setActiveScreen(normalizedTarget);
+      syncUrlToScreen(normalizedTarget);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
     [isAuthenticated, isAdmin, showToast, syncUrlToScreen]
@@ -1188,13 +1224,24 @@ export default function App() {
   const unreadNotifications = notifications.filter((n) => n.unread).length;
   const resolvedCount = tickets.filter((t) => t.status === 'Resolved').length;
 
-  // Guard effective screen: logged-out visitors can only view public screens; only Admins can view admin-console
+  // Guard effective screen:
+  // - Logged-out visitors can only view public screens
+  // - Logged-in users are kept out of auth/home marketing screens and redirected straight to Feed
+  // - Legacy 'ai-analyzer' routes smoothly to 'report-issue'
   const effectiveScreen: NavScreen =
     !isAuthenticated && !PUBLIC_SCREENS.includes(activeScreen)
       ? 'login'
-      : activeScreen === 'admin-console' && !isAdmin
+      : isAuthenticated &&
+          (activeScreen === 'login' ||
+            activeScreen === 'register' ||
+            activeScreen === 'onboarding' ||
+            activeScreen === 'home')
         ? 'feed'
-        : activeScreen;
+        : activeScreen === 'ai-analyzer'
+          ? 'report-issue'
+          : activeScreen === 'admin-console' && !isAdmin
+            ? 'feed'
+            : activeScreen;
 
   return (
     <AppShell
@@ -1271,16 +1318,15 @@ export default function App() {
         />
       )}
 
-      {isAuthenticated &&
-        (effectiveScreen === 'report-issue' || effectiveScreen === 'ai-analyzer') && (
-          <ReportAndAnalyzerScreen
-            initialMode={effectiveScreen}
-            citizenId={user.citizenId}
-            onNavigate={handleNavigate}
-            onSubmitComplaint={handleSubmitComplaint}
-            onShowToast={showToast}
-          />
-        )}
+      {isAuthenticated && effectiveScreen === 'report-issue' && (
+        <ReportAndAnalyzerScreen
+          initialMode="report-issue"
+          citizenId={user.citizenId}
+          onNavigate={handleNavigate}
+          onSubmitComplaint={handleSubmitComplaint}
+          onShowToast={showToast}
+        />
+      )}
 
       {isAuthenticated && effectiveScreen === 'status' && (
         <StatusScreen

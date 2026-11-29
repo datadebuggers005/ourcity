@@ -118,13 +118,13 @@ export function HomePortalScreen({
             <span className="block text-[22px] font-bold text-[#004c25] tabular-nums">
               {siteConfig.aiAccuracyRate}
             </span>
-            <span className="block text-[12px] text-[#434652] mt-0.5">AI Triage Accuracy</span>
+            <span className="block text-[12px] text-[#434652] mt-0.5">Verified Triage Rate</span>
           </div>
           <div className="p-3.5 rounded-2xl bg-[#f9f9fc] border border-[#eeeef0]">
             <span className="block text-[22px] font-bold text-[#994614] tabular-nums">
               {siteConfig.triageSpeedLabel}
             </span>
-            <span className="block text-[12px] text-[#434652] mt-0.5">Photo Triage Speed</span>
+            <span className="block text-[12px] text-[#434652] mt-0.5">Response Dispatch</span>
           </div>
           <div className="p-3.5 rounded-2xl bg-[#f9f9fc] border border-[#eeeef0]">
             <span className="block text-[22px] font-bold text-[#ba1a1a] tabular-nums">
@@ -155,15 +155,7 @@ export function HomePortalScreen({
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#f3f3f6] hover:bg-[#dae2ff]/60 text-[#002768] text-[13px] font-semibold cursor-pointer whitespace-nowrap"
               >
                 <Icon name="add_a_photo" className="text-[18px]" />
-                <span>Report &amp; Preview Photo</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('ai-analyzer')}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#f3f3f6] hover:bg-[#e8e8ea] text-[#1a1c1e] text-[13px] font-semibold cursor-pointer whitespace-nowrap"
-              >
-                <Icon name="neurology" className="text-[18px] text-[#003b95]" />
-                <span>AI Hazard Analyzer</span>
+                <span>Report an Issue</span>
               </button>
             </>
           ) : (

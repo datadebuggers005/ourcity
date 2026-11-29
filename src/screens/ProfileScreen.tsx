@@ -196,12 +196,12 @@ export function ProfileScreen({
         </button>
         <button
           type="button"
-          onClick={() => onNavigate('ai-analyzer')}
+          onClick={() => onNavigate('volunteer-hub')}
           className="flex items-center justify-between p-3.5 rounded-2xl bg-[#ffffff] border border-[#eeeef0] hover:border-[#b2c5ff] text-left cursor-pointer"
         >
           <div className="flex items-center gap-2.5">
-            <Icon name="neurology" className="text-[20px] text-[#004c25]" />
-            <span className="text-[13px] font-semibold text-[#1a1c1e]">AI Photo Analyzer</span>
+            <Icon name="volunteer_activism" className="text-[20px] text-[#004c25]" />
+            <span className="text-[13px] font-semibold text-[#1a1c1e]">Volunteer Hub</span>
           </div>
           <Icon name="chevron_right" className="text-[18px] text-[#747783]" />
         </button>

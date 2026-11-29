@@ -66,11 +66,8 @@ export function AppShell({
     {
       heading: 'Our City, Our Responsibility',
       items: [
-        { id: 'home', label: 'Portal Home', icon: 'home' },
-        { id: 'landing', label: 'Landing (/landing)', icon: 'rocket_launch' },
         { id: 'feed', label: 'City Feed', icon: 'dynamic_feed' },
         { id: 'live-map', label: 'Incident Map', icon: 'map' },
-        { id: 'ai-analyzer', label: 'AI Analyzer', icon: 'neurology' },
         { id: 'report-issue', label: 'File Complaint', icon: 'add_circle' },
         { id: 'status', label: isAdmin ? 'All Reports' : 'My Reports', icon: 'fact_check' },
         { id: 'volunteer-hub', label: 'Volunteer Hub', icon: 'volunteer_activism' },
@@ -132,7 +129,7 @@ export function AppShell({
             />
             <button
               type="button"
-              onClick={() => onNavigate('home')}
+              onClick={() => onNavigate(isAuthenticated ? 'feed' : 'home')}
               className="text-left min-w-0 cursor-pointer"
             >
               <span className="block text-[17px] font-bold tracking-tight text-[#002768] leading-tight whitespace-nowrap">
@@ -391,7 +388,7 @@ export function AppShell({
               <div className="flex items-center gap-2 min-w-0">
                 <button
                   type="button"
-                  onClick={() => onNavigate('home')}
+                  onClick={() => onNavigate(isAuthenticated ? 'feed' : 'home')}
                   className="lg:hidden flex items-center gap-2 min-w-0 cursor-pointer shrink-0"
                 >
                   <CivicImage
@@ -453,12 +450,12 @@ export function AppShell({
                     <nav className="hidden xl:flex items-center gap-5 ml-4 text-[13px] font-semibold text-[#434652]">
                       {(
                         [
-                          { id: 'home', label: 'Portal' },
                           { id: 'feed', label: 'Feed' },
                           { id: 'live-map', label: 'Live Map' },
-                          { id: 'ai-analyzer', label: 'AI Analyzer' },
+                          { id: 'report-issue', label: 'Report Issue' },
                           { id: 'volunteer-hub', label: 'Volunteer' },
                           { id: 'status', label: isAdmin ? 'Reports' : 'My Reports' },
+                          { id: 'cities-hub', label: 'Cities' },
                           ...(isAdmin ? [{ id: 'admin-console' as NavScreen, label: 'Admin' }] : []),
                         ] as const
                       ).map((link) => (
@@ -526,14 +523,6 @@ export function AppShell({
               {/* Right Header Actions */}
               {isAuthenticated ? (
                 <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('ai-analyzer')}
-                    className="hidden sm:inline-flex lg:hidden items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#dae2ff] text-[#002768] text-[12px] font-semibold cursor-pointer whitespace-nowrap"
-                  >
-                    <Icon name="neurology" className="text-[16px]" />
-                    <span>AI Analyzer</span>
-                  </button>
 
                   <button
                     type="button"

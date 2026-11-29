@@ -1,4 +1,12 @@
-import { signInWithPopup, signOut, type User } from 'firebase/auth';
+import {
+  RecaptchaVerifier,
+  sendPasswordResetEmail,
+  signInWithPhoneNumber,
+  signInWithPopup,
+  signOut,
+  type ConfirmationResult,
+  type User,
+} from 'firebase/auth';
 import {
   collection,
   deleteDoc,
@@ -85,6 +93,76 @@ function sanitizeSafeId(raw: string): string {
   return raw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128) || `id_${Date.now()}`;
 }
 
+export function formatE164Phone(raw: string): string | null {
+  const cleaned = raw.replace(/[\s\-()]/g, '');
+  if (!cleaned) return null;
+  if (cleaned.startsWith('+')) {
+    return /^\+[1-9]\d{7,14}$/.test(cleaned) ? cleaned : null;
+  }
+  const digits = cleaned.replace(/\D/g, '');
+  if (digits.length === 10) {
+    return `+91${digits}`;
+  }
+  if (digits.length >= 11 && digits.length <= 15) {
+    return `+${digits}`;
+  }
+  return null;
+}
+
+declare global {
+  interface Window {
+    __ourCityRecaptchaVerifier?: RecaptchaVerifier | null;
+  }
+}
+
+export async function sendFirebasePhoneOtp(
+  phoneInput: string,
+  recaptchaContainerId: string
+): Promise<ConfirmationResult> {
+  const formatted = formatE164Phone(phoneInput);
+  if (!formatted) {
+    throw new Error('Enter a valid 10-digit mobile number or include country code (e.g. +919876543210).');
+  }
+  if (typeof window !== 'undefined' && window.__ourCityRecaptchaVerifier) {
+    try {
+      window.__ourCityRecaptchaVerifier.clear();
+    } catch {
+      // Ignore cleanup error on stale verifier
+    }
+    window.__ourCityRecaptchaVerifier = null;
+  }
+  const verifier = new RecaptchaVerifier(auth, recaptchaContainerId, {
+    size: 'invisible',
+  });
+  if (typeof window !== 'undefined') {
+    window.__ourCityRecaptchaVerifier = verifier;
+  }
+  return signInWithPhoneNumber(auth, formatted, verifier);
+}
+
+export async function verifyFirebasePhoneOtp(
+  confirmation: ConfirmationResult,
+  otpCode: string,
+  defaultCity: CityName,
+  defaultWard: string
+) {
+  const code = otpCode.trim();
+  if (!/^\d{6}$/.test(code)) {
+    throw new Error('Please enter the 6-digit OTP sent to your mobile.');
+  }
+  const result = await confirmation.confirm(code);
+  const profile = await syncFirebaseUserProfile(result.user, defaultCity, defaultWard);
+  return { fbUser: result.user, profile };
+}
+
+export async function sendFirebasePasswordReset(email: string): Promise<void> {
+  const trimmed = email.trim();
+  if (!trimmed || !trimmed.includes('@')) {
+    throw new Error('Enter your email address first so we can send a password reset link.');
+  }
+  await sendPasswordResetEmail(auth, trimmed);
+}
+
 export async function signInWithGoogleCivic(defaultCity: CityName, defaultWard: string) {
   const result = await signInWithPopup(auth, googleProvider);
   const fbUser = result.user;
@@ -145,7 +223,7 @@ export async function syncFirebaseUserProfile(
     (typeof existingData?.displayName === 'string' && existingData.displayName) ||
     fbUser.displayName ||
     fbUser.email?.split('@')[0] ||
-    'Citizen'
+    (fbUser.phoneNumber ? `Citizen ${fbUser.phoneNumber.slice(-4)}` : 'Citizen')
   )
     .trim()
     .slice(0, 80);
@@ -195,10 +273,12 @@ export async function syncFirebaseUserProfile(
   try {
     const privSnap = await getDoc(privateDocRef);
     const emailVal = (fbUser.email || 'citizen@ourcity.org').slice(0, 160);
+    const phoneVal = fbUser.phoneNumber ? fbUser.phoneNumber.slice(0, 24) : undefined;
     if (!privSnap.exists()) {
       await setDoc(privateDocRef, {
         uid: fbUser.uid,
         email: emailVal,
+        ...(phoneVal ? { mobilePhone: phoneVal } : {}),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });

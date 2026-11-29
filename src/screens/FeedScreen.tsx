@@ -136,11 +136,11 @@ export function FeedScreen({
           </button>
           <button
             type="button"
-            onClick={() => onNavigate('ai-analyzer')}
+            onClick={() => onNavigate('report-issue')}
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#dae2ff] text-[#002768] text-[12px] font-semibold hover:bg-[#b2c5ff]/50 transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Icon name="neurology" className="text-[16px]" />
-            <span>AI Analyzer</span>
+            <Icon name="add_circle" className="text-[16px]" />
+            <span>Report Issue</span>
           </button>
           <button
             type="button"

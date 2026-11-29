@@ -597,10 +597,10 @@ export function LandingScreen({
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <button
                 type="button"
-                onClick={() => onNavigate(isAuthenticated ? 'ai-analyzer' : 'login')}
+                onClick={() => onNavigate(isAuthenticated ? 'report-issue' : 'login')}
                 className="px-5 py-2.5 rounded-full bg-[#003b95] hover:bg-[#002768] text-white text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
               >
-                {isAuthenticated ? 'Open Live AI Analyzer' : 'Please Login to Try AI'}
+                {isAuthenticated ? 'Report an Issue' : 'Please Login to Report'}
               </button>
               <button
                 type="button"
