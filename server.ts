@@ -444,6 +444,10 @@ app.post('/api/analyze-hazard', async (req, res) => {
       return;
     }
 
+    const base64MimeMatch = base64Data.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
+    if (base64MimeMatch?.[1]) {
+      resolvedMime = base64MimeMatch[1];
+    }
     const cleanBase64 = base64Data.includes(',') ? base64Data.split(',')[1] : base64Data;
 
     const prompt = [
@@ -509,7 +513,17 @@ app.post('/api/analyze-hazard', async (req, res) => {
     res.json({ analysis: parsed });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Failed to analyze hazard image.';
-    const status = message.includes('429') || message.includes('RESOURCE_EXHAUSTED') ? 429 : 500;
+    const upper = message.toUpperCase();
+    const status =
+      upper.includes('429') || upper.includes('RESOURCE_EXHAUSTED')
+        ? 429
+        : upper.includes('404') || upper.includes('NOT_FOUND')
+          ? 404
+          : upper.includes('403') || upper.includes('PERMISSION_DENIED')
+            ? 403
+            : upper.includes('400') || upper.includes('API_KEY_INVALID')
+              ? 400
+              : 500;
     res.status(status).json({ error: message });
   }
 });
@@ -568,8 +582,23 @@ app.post('/api/triage-complaint', async (req, res) => {
     res.json({ triage: parsed });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Failed to triage complaint.';
-    res.status(500).json({ error: message });
+    const upper = message.toUpperCase();
+    const status =
+      upper.includes('429') || upper.includes('RESOURCE_EXHAUSTED')
+        ? 429
+        : upper.includes('404') || upper.includes('NOT_FOUND')
+          ? 404
+          : upper.includes('403') || upper.includes('PERMISSION_DENIED')
+            ? 403
+            : upper.includes('400') || upper.includes('API_KEY_INVALID')
+              ? 400
+              : 500;
+    res.status(status).json({ error: message });
   }
+});
+
+app.use('/api', (_req, res) => {
+  res.status(404).json({ error: 'API endpoint not found.' });
 });
 
 async function startServer() {

@@ -19,10 +19,7 @@ service cloud.firestore {
     }
 
     function isVerifiedUser() {
-      return isSignedIn() && (
-        request.auth.token.email_verified == true ||
-        ('phone_number' in request.auth.token && request.auth.token.phone_number != null)
-      );
+      return isSignedIn() && request.auth.token.email_verified == true;
     }
 
     function isValidId(id) {

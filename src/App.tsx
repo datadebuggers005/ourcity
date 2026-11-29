@@ -269,15 +269,8 @@ export default function App() {
       }
 
       setFirebaseUserUid(fbUser.uid);
-      const isPhoneOnly = fbUser.providerData.every((p) => p.providerId === 'phone');
       setActiveScreen((prev) => {
-        if (prev === 'login' || prev === 'onboarding' || prev === 'home') {
-          if (typeof window !== 'undefined') {
-            window.history.replaceState({ screen: 'feed' }, '', '/feed');
-          }
-          return 'feed';
-        }
-        if (prev === 'register' && !isPhoneOnly) {
+        if (prev === 'login' || prev === 'register' || prev === 'onboarding' || prev === 'home') {
           if (typeof window !== 'undefined') {
             window.history.replaceState({ screen: 'feed' }, '', '/feed');
           }
@@ -400,6 +393,13 @@ export default function App() {
   const syncUrlToScreen = useCallback((screen: NavScreen) => {
     if (typeof window === 'undefined') return;
     const targetPath = SCREEN_TO_PATH[screen] || '/';
+    if (window.location.hostname.endsWith('github.io')) {
+      const targetHash = `#${targetPath}`;
+      if (window.location.hash !== targetHash) {
+        window.location.hash = targetHash;
+      }
+      return;
+    }
     if (window.location.pathname !== targetPath || window.location.hash) {
       window.history.pushState({ screen }, '', targetPath);
     }

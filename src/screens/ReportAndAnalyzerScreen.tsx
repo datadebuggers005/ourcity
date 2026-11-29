@@ -8,7 +8,7 @@ import type {
 import { CivicImage } from '../components/CivicImage';
 import { Icon } from '../components/Icon';
 import { ImagePreviewModal } from '../components/ImagePreviewModal';
-import { buildStaticFallbackAnalysis, safeJsonFetch } from '../utils/apiClient';
+import { safeJsonFetch } from '../utils/apiClient';
 import { compressImageFile } from '../utils/imageHelper';
 import {
   fetchCurrentGpsLocation,
@@ -93,6 +93,7 @@ export function ReportAndAnalyzerScreen({
 
   const [analyzingPhoto, setAnalyzingPhoto] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<AIAnalysisResult | null>(null);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [triaging, setTriaging] = useState(false);
 
@@ -147,6 +148,7 @@ export function ReportAndAnalyzerScreen({
       setAttachedPhotoName(file.name);
       setAttachedPhotoMeta(meta);
       setAnalysisResult(null);
+      setAnalysisError(null);
       onShowToast(`Photo ready (${compressed.sizeLabel})`);
     } catch {
       onShowToast('Unable to read image file. Please select a valid image.');
@@ -172,6 +174,7 @@ export function ReportAndAnalyzerScreen({
     }
 
     setAnalyzingPhoto(true);
+    setAnalysisError(null);
     try {
       const res = await safeJsonFetch<{ analysis?: AIAnalysisResult }>('/api/analyze-hazard', {
         method: 'POST',
@@ -185,94 +188,22 @@ export function ReportAndAnalyzerScreen({
       });
 
       if (res.staticFallback) {
-        const clientGeminiKey = import.meta.env.VITE_GEMINI_API_KEY;
-        if (clientGeminiKey) {
-          try {
-            const { GoogleGenAI, Type } = await import('@google/genai');
-            const ai = new GoogleGenAI({ apiKey: clientGeminiKey });
-            const base64Data = attachedPhotoPreview.includes(',')
-              ? attachedPhotoPreview.split(',')[1]
-              : attachedPhotoPreview;
-            const response = await ai.models.generateContent({
-              model: 'gemini-2.5-flash',
-              contents: [
-                {
-                  inlineData: {
-                    data: base64Data,
-                    mimeType: attachedPhotoMime || 'image/jpeg',
-                  },
-                },
-                {
-                  text: `You are analyzing a civic issue photo for Our City.
-User category hint: ${complaintCategory || 'Auto-detect'}.
-Location: ${locationLandmark || 'Sector 4, City Center'}.
-Return JSON with:
-- category: one of "Water", "Potholes", "Fires", "Lighting", "Waste", "Electricity", "Women Safety", "Traffic", "Transportation"
-- hazardTitle: concise 3-6 word title
-- confidence: integer 70-99
-- severity: one of "Low", "Medium", "High", "Critical"
-- measurement: concise visual estimate
-- department: assigned municipal wing
-- summary: 1-2 sentence clear summary
-- recommendedAction: immediate crew action
-- estimatedResponseTime: e.g. "25-40 mins"`,
-                },
-              ],
-              config: {
-                responseMimeType: 'application/json',
-                responseSchema: {
-                  type: Type.OBJECT,
-                  properties: {
-                    category: { type: Type.STRING },
-                    hazardTitle: { type: Type.STRING },
-                    confidence: { type: Type.NUMBER },
-                    severity: { type: Type.STRING },
-                    measurement: { type: Type.STRING },
-                    department: { type: Type.STRING },
-                    summary: { type: Type.STRING },
-                    recommendedAction: { type: Type.STRING },
-                    estimatedResponseTime: { type: Type.STRING },
-                  },
-                  required: [
-                    'category',
-                    'hazardTitle',
-                    'confidence',
-                    'severity',
-                    'measurement',
-                    'department',
-                    'summary',
-                    'recommendedAction',
-                    'estimatedResponseTime',
-                  ],
-                },
-              },
-            });
-            if (response.text) {
-              const parsed = JSON.parse(response.text) as AIAnalysisResult;
-              applyAnalyzedDetails(parsed);
-              return;
-            }
-          } catch {
-            // Fall through to local fallback if client Gemini fails
-          }
-        }
-
-        const fallback = buildStaticFallbackAnalysis({
-          categoryHint: complaintCategory,
-          imageName: attachedPhotoName,
-          location: locationLandmark,
-        });
-        applyAnalyzedDetails(fallback);
+        const msg =
+          'AI photo analysis requires the app server API. Open the AI Studio app URL or configure VITE_API_BASE_URL to enable /api/analyze-hazard.';
+        setAnalysisError(msg);
+        onShowToast(msg);
         return;
       }
 
       if (!res.ok || !res.data?.analysis) {
-        throw new Error(res.error || 'Could not analyze photo.');
+        throw new Error(res.error || `Could not analyze photo (HTTP ${res.status || 'error'}).`);
       }
 
       applyAnalyzedDetails(res.data.analysis);
     } catch (err: unknown) {
-      onShowToast(err instanceof Error ? err.message : 'Unable to analyze photo right now.');
+      const msg = err instanceof Error ? err.message : 'Unable to analyze photo right now.';
+      setAnalysisError(msg);
+      onShowToast(msg);
     } finally {
       setAnalyzingPhoto(false);
     }
@@ -604,6 +535,16 @@ Return JSON with:
                 </div>
               </div>
             ) : null}
+
+            {analysisError && (
+              <div
+                role="alert"
+                className="rounded-xl bg-[#ffdad6] text-[#93000a] px-3.5 py-2.5 text-[12px] font-medium flex items-start gap-2"
+              >
+                <Icon name="error" className="text-[17px] shrink-0 mt-0.5" />
+                <span>{analysisError}</span>
+              </div>
+            )}
 
             {analysisResult && (
               <div className="rounded-xl bg-[#dae2ff]/35 border border-[#b2c5ff] p-3 space-y-1.5 text-[12px]">

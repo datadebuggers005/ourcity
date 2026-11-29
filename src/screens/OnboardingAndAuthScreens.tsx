@@ -1,16 +1,11 @@
 import { useState } from 'react';
-import type { ConfirmationResult } from 'firebase/auth';
 import type { CityName, NavScreen, UserProfile, UserRole } from '../types/civic';
 import { STITCH_ASSETS } from '../data/civicData';
 import { CivicImage } from '../components/CivicImage';
 import { Icon } from '../components/Icon';
 import { auth } from '../firebase';
 import { safeJsonFetch, staticLoginUser, staticRegisterUser } from '../utils/apiClient';
-import {
-  sendFirebasePasswordReset,
-  sendFirebasePhoneOtp,
-  verifyFirebasePhoneOtp,
-} from '../utils/firebaseCivic';
+import { sendFirebasePasswordReset } from '../utils/firebaseCivic';
 
 interface OnboardingScreenProps {
   ward: string;
@@ -260,72 +255,9 @@ export function LoginScreen({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [otpMode, setOtpMode] = useState(false);
-  const [mobileInput, setMobileInput] = useState('');
-  const [otpCode, setOtpCode] = useState('');
-  const [otpConfirmation, setOtpConfirmation] = useState<ConfirmationResult | null>(null);
-  const [sendingOtp, setSendingOtp] = useState(false);
   const [resettingPwd, setResettingPwd] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  const handleSendMobileOtp = async () => {
-    setErrorMsg(null);
-    if (!mobileInput.trim()) {
-      setErrorMsg('Enter your 10-digit mobile number (e.g. 9876543210 or +919876543210).');
-      return;
-    }
-    setSendingOtp(true);
-    try {
-      const confirmation = await sendFirebasePhoneOtp(mobileInput, 'login-recaptcha-container');
-      setOtpConfirmation(confirmation);
-      onShowToast('Firebase OTP sent to your mobile number.');
-    } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : 'Unable to send OTP via Firebase Phone Auth.';
-      setErrorMsg(
-        msg.includes('operation-not-allowed') || msg.includes('billing-not-enabled')
-          ? 'Firebase Phone Auth needs SMS / test numbers enabled in Firebase Console. You can sign in using Email & Password or Google below.'
-          : msg
-      );
-    } finally {
-      setSendingOtp(false);
-    }
-  };
-
-  const handleVerifyMobileOtp = async () => {
-    setErrorMsg(null);
-    if (!otpConfirmation) {
-      setErrorMsg('Tap Send OTP first to receive a verification code.');
-      return;
-    }
-    setSubmitting(true);
-    try {
-      const { profile } = await verifyFirebasePhoneOtp(
-        otpConfirmation,
-        otpCode,
-        'Mumbai',
-        'Sector 4, City Center'
-      );
-      onAuthSuccess(
-        {
-          name: profile.name,
-          email: '',
-          role: profile.role,
-          city: profile.city,
-          ward: profile.ward,
-          citizenId: profile.citizenId,
-        },
-        `firebase-phone-${profile.uid}`
-      );
-      onShowToast(`Signed in via Mobile OTP (${profile.citizenId}).`);
-      onNavigate('feed');
-    } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Invalid OTP code. Please try again.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   const handleForgotPassword = async () => {
     setErrorMsg(null);
@@ -343,11 +275,6 @@ export function LoginScreen({
   };
 
   const handleSubmit = async () => {
-    if (otpMode) {
-      await handleVerifyMobileOtp();
-      return;
-    }
-
     setErrorMsg(null);
     if (!email.trim() || !password) {
       setErrorMsg('Please enter your email address and password.');
@@ -398,7 +325,6 @@ export function LoginScreen({
 
   return (
     <div className="flex flex-col w-full max-w-md mx-auto space-y-5 pb-6">
-      <div id="login-recaptcha-container" className="hidden" />
       <div className="flex flex-col items-center text-center">
         <div className="relative mb-3">
           <div className="w-16 h-16 rounded-full bg-[#dae2ff] flex items-center justify-center shadow-md">
@@ -438,7 +364,6 @@ export function LoginScreen({
             setLoginTab('admin');
             setEmail('');
             setPassword('');
-            setOtpMode(false);
             setErrorMsg(null);
           }}
           className={`py-2 rounded-full text-[12px] font-semibold transition-all cursor-pointer ${
@@ -465,130 +390,68 @@ export function LoginScreen({
       )}
 
       <div className="bg-[#ffffff] rounded-2xl p-5 shadow-sm border border-[#eeeef0] flex flex-col gap-4">
-        {!otpMode ? (
-          <>
-            <div className="flex flex-col gap-1">
-              <label
-                htmlFor="login-email"
-                className="text-[12px] font-semibold text-[#1a1c1e]"
-              >
-                Email Address
-              </label>
-              <div className="relative flex items-center">
-                <Icon name="mail" className="absolute left-4 text-[#434652] text-[20px]" />
-                <input
-                  id="login-email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="w-full h-11 pl-11 pr-4 bg-[#f3f3f6] rounded-full text-[14px] text-[#1a1c1e] focus:outline-none focus:bg-[#eeeef0]"
-                />
-              </div>
-            </div>
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="login-email"
+            className="text-[12px] font-semibold text-[#1a1c1e]"
+          >
+            Email Address
+          </label>
+          <div className="relative flex items-center">
+            <Icon name="mail" className="absolute left-4 text-[#434652] text-[20px]" />
+            <input
+              id="login-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              className="w-full h-11 pl-11 pr-4 bg-[#f3f3f6] rounded-full text-[14px] text-[#1a1c1e] focus:outline-none focus:bg-[#eeeef0]"
+            />
+          </div>
+        </div>
 
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center justify-between">
-                <label
-                  htmlFor="login-password"
-                  className="text-[12px] font-semibold text-[#1a1c1e]"
-                >
-                  Password
-                </label>
-                <button
-                  type="button"
-                  disabled={resettingPwd}
-                  onClick={() => void handleForgotPassword()}
-                  className="text-[11.5px] font-semibold text-[#003b95] hover:underline cursor-pointer disabled:opacity-60"
-                >
-                  {resettingPwd ? 'Sending reset...' : 'Forgot Password?'}
-                </button>
-              </div>
-              <div className="relative flex items-center">
-                <Icon name="lock" className="absolute left-4 text-[#434652] text-[20px]" />
-                <input
-                  id="login-password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
-                  className={`w-full h-11 pl-11 pr-12 bg-[#f3f3f6] rounded-full text-[14px] text-[#1a1c1e] focus:outline-none focus:bg-[#eeeef0] ${
-                    showPassword ? '' : 'tracking-widest'
-                  }`}
-                />
-                <button
-                  type="button"
-                  aria-label="Toggle password visibility"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-1.5 w-9 h-9 rounded-full flex items-center justify-center text-[#434652] hover:text-[#1a1c1e] cursor-pointer"
-                >
-                  <Icon
-                    name={showPassword ? 'visibility_off' : 'visibility'}
-                    className="text-[20px]"
-                  />
-                </button>
-              </div>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="flex flex-col gap-1">
-              <label
-                htmlFor="login-mobile-otp"
-                className="text-[12px] font-semibold text-[#1a1c1e] flex items-center justify-between"
-              >
-                <span>Mobile Number (Firebase OTP)</span>
-                <span className="text-[11px] font-normal text-[#747783]">Optional method</span>
-              </label>
-              <div className="relative flex items-center gap-2">
-                <div className="relative flex-1 flex items-center">
-                  <Icon name="smartphone" className="absolute left-4 text-[#434652] text-[20px]" />
-                  <input
-                    id="login-mobile-otp"
-                    type="tel"
-                    value={mobileInput}
-                    onChange={(e) => setMobileInput(e.target.value)}
-                    placeholder="+91 98765 43210"
-                    className="w-full h-11 pl-11 pr-4 bg-[#f3f3f6] rounded-full text-[14px] text-[#1a1c1e] focus:outline-none focus:bg-[#eeeef0]"
-                  />
-                </div>
-                <button
-                  type="button"
-                  disabled={sendingOtp}
-                  onClick={() => void handleSendMobileOtp()}
-                  className="h-11 px-4 rounded-full bg-[#dae2ff] hover:bg-[#b2c5ff] text-[#002768] text-[12px] font-semibold shrink-0 cursor-pointer disabled:opacity-60"
-                >
-                  {sendingOtp ? 'Sending...' : otpConfirmation ? 'Resend OTP' : 'Send OTP'}
-                </button>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label
-                htmlFor="login-otp"
-                className="text-[12px] font-semibold text-[#1a1c1e] flex items-center justify-between"
-              >
-                <span>Enter 6-Digit OTP</span>
-                {otpConfirmation && (
-                  <span className="text-[11px] font-semibold text-[#004c25]">Code Sent</span>
-                )}
-              </label>
-              <div className="relative flex items-center">
-                <Icon name="pin" className="absolute left-4 text-[#434652] text-[20px]" />
-                <input
-                  id="login-otp"
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                  placeholder="Enter 6-digit OTP"
-                  className="w-full h-11 pl-11 pr-4 bg-[#f3f3f6] rounded-full text-[14px] font-mono tracking-widest text-[#1a1c1e] focus:outline-none"
-                />
-              </div>
-            </div>
-          </>
-        )}
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between">
+            <label
+              htmlFor="login-password"
+              className="text-[12px] font-semibold text-[#1a1c1e]"
+            >
+              Password
+            </label>
+            <button
+              type="button"
+              disabled={resettingPwd}
+              onClick={() => void handleForgotPassword()}
+              className="text-[11.5px] font-semibold text-[#003b95] hover:underline cursor-pointer disabled:opacity-60"
+            >
+              {resettingPwd ? 'Sending reset...' : 'Forgot Password?'}
+            </button>
+          </div>
+          <div className="relative flex items-center">
+            <Icon name="lock" className="absolute left-4 text-[#434652] text-[20px]" />
+            <input
+              id="login-password"
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter your password"
+              className={`w-full h-11 pl-11 pr-12 bg-[#f3f3f6] rounded-full text-[14px] text-[#1a1c1e] focus:outline-none focus:bg-[#eeeef0] ${
+                showPassword ? '' : 'tracking-widest'
+              }`}
+            />
+            <button
+              type="button"
+              aria-label="Toggle password visibility"
+              onClick={() => setShowPassword((prev) => !prev)}
+              className="absolute right-1.5 w-9 h-9 rounded-full flex items-center justify-center text-[#434652] hover:text-[#1a1c1e] cursor-pointer"
+            >
+              <Icon
+                name={showPassword ? 'visibility_off' : 'visibility'}
+                className="text-[20px]"
+              />
+            </button>
+          </div>
+        </div>
 
         {errorMsg && (
           <div
@@ -606,13 +469,7 @@ export function LoginScreen({
           onClick={() => void handleSubmit()}
           className="w-full h-12 bg-[#003b95] hover:bg-[#002768] disabled:opacity-60 active:scale-[0.98] transition-all rounded-full flex items-center justify-center gap-2 text-white shadow-md text-[14px] font-semibold cursor-pointer"
         >
-          <span>
-            {submitting
-              ? 'Signing In...'
-              : otpMode
-                ? 'Verify OTP & Sign In'
-                : 'Sign In'}
-          </span>
+          <span>{submitting ? 'Signing In...' : 'Sign In'}</span>
           <Icon name="arrow_forward" className="text-[20px]" />
         </button>
 
@@ -631,23 +488,13 @@ export function LoginScreen({
           <span>Continue with Google</span>
         </button>
 
-        <div className="flex items-center justify-between text-[12px] pt-1">
-          <button
-            type="button"
-            onClick={() => {
-              setOtpMode((prev) => !prev);
-              setErrorMsg(null);
-            }}
-            className="text-[#994614] font-bold hover:underline cursor-pointer"
-          >
-            {otpMode ? 'Use Email & Password' : 'Sign in with Mobile OTP'}
-          </button>
+        <div className="flex items-center justify-center text-[12px] pt-1">
           <button
             type="button"
             onClick={() => onNavigate('register')}
             className="text-[#003b95] font-semibold hover:underline cursor-pointer"
           >
-            Create New Account
+            New citizen? Create an account
           </button>
         </div>
       </div>
@@ -718,12 +565,6 @@ export function RegisterScreen({
 }: RegisterScreenProps) {
   const [role, setRole] = useState<UserRole>('citizen');
   const [fullName, setFullName] = useState('');
-  const [mobilePhone, setMobilePhone] = useState('');
-  const [otpCode, setOtpCode] = useState('');
-  const [otpConfirmation, setOtpConfirmation] = useState<ConfirmationResult | null>(null);
-  const [otpVerified, setOtpVerified] = useState(false);
-  const [sendingOtp, setSendingOtp] = useState(false);
-  const [verifyingOtp, setVerifyingOtp] = useState(false);
   const [staffToken, setStaffToken] = useState('');
   const [email, setEmail] = useState('');
   const [wardChoice, setWardChoice] = useState('mumbai-ward-a');
@@ -735,47 +576,6 @@ export function RegisterScreen({
 
   const strengthLevel =
     password.length >= 10 ? 'Strong' : password.length >= 6 ? 'Medium' : 'Weak';
-
-  const handleSendRegisterOtp = async () => {
-    setErrorMsg(null);
-    if (!mobilePhone.trim()) {
-      setErrorMsg('Enter your 10-digit mobile number to send an OTP.');
-      return;
-    }
-    setSendingOtp(true);
-    try {
-      const confirmation = await sendFirebasePhoneOtp(mobilePhone, 'register-recaptcha-container');
-      setOtpConfirmation(confirmation);
-      setOtpVerified(false);
-      onShowToast('Firebase OTP sent to your mobile number. Enter the 6-digit code below.');
-    } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : 'Unable to send OTP via Firebase Phone Auth.';
-      setErrorMsg(
-        msg.includes('operation-not-allowed') || msg.includes('billing-not-enabled')
-          ? 'Firebase Phone OTP requires SMS / test numbers enabled in Firebase Console. Mobile verification is optional—you can still create your account with email below.'
-          : msg
-      );
-    } finally {
-      setSendingOtp(false);
-    }
-  };
-
-  const handleVerifyRegisterOtp = async () => {
-    if (!otpConfirmation) return;
-    setErrorMsg(null);
-    setVerifyingOtp(true);
-    try {
-      const picked = WARD_CHOICES.find((w) => w.value === wardChoice) || WARD_CHOICES[0];
-      await verifyFirebasePhoneOtp(otpConfirmation, otpCode, picked.city, picked.ward);
-      setOtpVerified(true);
-      onShowToast('Mobile number verified with Firebase OTP!');
-    } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Invalid 6-digit OTP.');
-    } finally {
-      setVerifyingOtp(false);
-    }
-  };
 
   const handleSubmit = async () => {
     setErrorMsg(null);
@@ -807,7 +607,7 @@ export function RegisterScreen({
             role,
             city: picked.city,
             ward: picked.ward,
-            mobilePhone,
+            mobilePhone: '',
             staffToken,
           }),
         }
@@ -824,7 +624,7 @@ export function RegisterScreen({
           role,
           city: picked.city,
           ward: picked.ward,
-          mobilePhone,
+          mobilePhone: '',
           staffToken,
         });
         if (localRes.error || !localRes.user || !localRes.token) {
@@ -971,72 +771,6 @@ export function RegisterScreen({
                 className="w-full h-11 pl-10 pr-3.5 text-[13px] bg-[#f3f3f6] border border-[#e2e2e5] rounded-xl focus:bg-[#ffffff] focus:border-[#003b95] focus:outline-none"
               />
             </div>
-          </div>
-
-          <div id="register-recaptcha-container" className="hidden" />
-          <div className="space-y-2">
-            <div className="flex justify-between items-center mb-1">
-              <label htmlFor="reg-mobile" className="block text-[12px] font-semibold text-[#1a1c1e]">
-                Mobile Number <span className="text-[#747783] font-normal">(Optional)</span>
-              </label>
-              <span
-                className={`inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-full ${
-                  otpVerified
-                    ? 'text-[#004c25] bg-[#97f7b1]/65'
-                    : 'text-[#003b95] bg-[#dae2ff]/55'
-                }`}
-              >
-                {otpVerified ? 'OTP Verified' : 'Firebase OTP'}
-              </span>
-            </div>
-            <div className="relative flex">
-              <div className="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-[#e2e2e5] bg-[#eeeef0] text-[#434652] text-[12px] font-semibold">
-                +91
-              </div>
-              <input
-                id="reg-mobile"
-                type="tel"
-                maxLength={14}
-                value={mobilePhone}
-                onChange={(e) => {
-                  setMobilePhone(e.target.value);
-                  setOtpVerified(false);
-                }}
-                placeholder="98765 43210"
-                className="w-full h-11 pl-3.5 pr-28 text-[13px] bg-[#f3f3f6] border border-[#e2e2e5] rounded-r-xl focus:bg-[#ffffff] focus:border-[#003b95] focus:outline-none"
-              />
-              <button
-                type="button"
-                disabled={sendingOtp}
-                onClick={() => void handleSendRegisterOtp()}
-                className="absolute right-1.5 top-1.5 bottom-1.5 px-2.5 text-[11px] font-semibold text-[#003b95] bg-[#dae2ff]/70 hover:bg-[#dae2ff] rounded-lg cursor-pointer disabled:opacity-60"
-              >
-                {sendingOtp ? 'Sending...' : otpConfirmation ? 'Resend OTP' : 'Send OTP'}
-              </button>
-            </div>
-
-            {otpConfirmation && !otpVerified && (
-              <div className="flex items-center gap-2 pt-1">
-                <input
-                  id="reg-otp-code"
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                  placeholder="Enter 6-digit OTP"
-                  className="flex-1 h-10 px-3.5 text-[13px] font-mono tracking-widest bg-[#f3f3f6] border border-[#e2e2e5] rounded-xl focus:bg-[#ffffff] focus:border-[#003b95] focus:outline-none"
-                />
-                <button
-                  type="button"
-                  disabled={verifyingOtp}
-                  onClick={() => void handleVerifyRegisterOtp()}
-                  className="h-10 px-3.5 rounded-xl bg-[#004c25] hover:bg-[#003317] text-white text-[12px] font-semibold cursor-pointer disabled:opacity-60"
-                >
-                  {verifyingOtp ? 'Checking...' : 'Verify OTP'}
-                </button>
-              </div>
-            )}
           </div>
 
           {role === 'admin' && (
